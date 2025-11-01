@@ -1,0 +1,6 @@
+test
+.clangd
+.cache
+.vscode
+build
+bin
