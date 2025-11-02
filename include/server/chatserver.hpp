@@ -6,7 +6,8 @@
 using namespace muduo;
 using namespace muduo::net;
 
-class ChatServer {
+class ChatServer
+{
    public:
     // 初始化聊天服务器对象
     ChatServer(EventLoop* loop, const InetAddress& listenAddr,

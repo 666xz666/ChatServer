@@ -5,3 +5,15 @@ IndentWidth: 4 # 缩进宽度为4个空格。
 TabWidth: 4 # Tab长度
 ColumnLimit: 80 # 单行的长度不超过80字符
 AlignConsecutiveMacros: AcrossEmptyLinesAndComments
+
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterControlStatement: true
+  AfterFunction: true
+  BeforeElse: true
+  BeforeCatch: true
+
+# /** */
+CommentPragmas: '^ IWYU pragma:'
+AlignTrailingComments: true
