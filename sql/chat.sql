@@ -3,11 +3,12 @@ CREATE DATABASE IF NOT EXISTS chat;
 USE chat;
 
 -- 创建user表
+DROP TABLE IF EXISTS `user`;
 CREATE TABLE IF NOT EXISTS user (
     id INT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(50) NOT NULL UNIQUE,
     password VARCHAR(50) NOT NULL,
-    state ENUM('online', 'offline') DEFAULT 'offline'
+    state ENUM('ONLINE', 'OFFLINE') DEFAULT 'OFFLINE'
 );
 
 -- 创建friend表
@@ -28,7 +29,7 @@ CREATE TABLE IF NOT EXISTS allgroup (
 CREATE TABLE IF NOT EXISTS groupuser (
     groupid INT NOT NULL,
     userid INT NOT NULL,
-    grouprole ENUM('creator', 'normal') DEFAULT 'normal',
+    grouprole ENUM('CREATOR', 'NORMAL') DEFAULT 'NORMAL',
     PRIMARY KEY (groupid, userid)
 );
 

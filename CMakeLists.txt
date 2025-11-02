@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.0)
 project(chat)
 
+# 使用C++17语法
+set(CMAKE_CXX_STANDARD 17)
+
 # 在 build 目录下生成compile_commands.json文件
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -13,6 +16,7 @@ set(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin)
 # 配置头文件搜索路径
 include_directories(${PROJECT_SOURCE_DIR}/include)
 include_directories(${PROJECT_SOURCE_DIR}/include/server)
+include_directories(${PROJECT_SOURCE_DIR}/include/server/db)
 include_directories(${PROJECT_SOURCE_DIR}/thirdparty)
 
 # 指定搜索的子目录

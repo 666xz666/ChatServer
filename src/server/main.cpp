@@ -8,7 +8,7 @@ using namespace std;
 int main()
 {
     // FIXME: 设置日志级别为DEBUG便于调试
-    muduo::Logger::setLogLevel(muduo::Logger::DEBUG);
+    // muduo::Logger::setLogLevel(muduo::Logger::DEBUG);
 
     EventLoop loop;
     InetAddress addr("127.0.0.1", 6000);

@@ -3,9 +3,11 @@
 
 #include <functional>
 #include <unordered_map>
+#include <mutex>
 
 #include "json.hpp"
 #include "muduo/net/TcpConnection.h"
+#include "usermodel.hpp"
 using namespace std;
 using namespace muduo;
 using namespace muduo::net;
@@ -21,6 +23,10 @@ class ChatService
     static ChatService* instance();
     // 获取msgid对应的Handler
     MsgHandler getHandler(int msgid);
+
+    // 处理客户端异常退出
+    void clientCloseException(const TcpConnectionPtr &conn);
+    
     // 处理登录业务
     void login(const TcpConnectionPtr& conn, json js, Timestamp);
     // 处理注册业务
@@ -29,9 +35,17 @@ class ChatService
    private:
     // 注册消息以及对应的Handler回调操作
     ChatService();
-
     // 存储消息id和其对应的业务处理方法
     unordered_map<int, MsgHandler> _msgHandlerMap;
+
+    // 存储在线用户的通信连接，要考虑线程安全
+    unordered_map<int, TcpConnectionPtr> _userConnMap;
+    // 定义互斥锁，保证_userConnMap是线程安全的
+    mutex _connMutex;
+
+    // 用户数据模型,定义其相关数据库操作
+    UserModel _userModel;
+
 };
 
 #endif
