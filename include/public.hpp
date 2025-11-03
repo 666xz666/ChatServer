@@ -11,23 +11,25 @@
 using namespace std;
 using namespace magic_enum;
 
+// 消息类型枚举
 enum EnMsgType {
     LOGIN_MSG = 1,  // 登录消息
                     // （自动递增）
     LOGIN_MSG_ACK,  // 登录消息响应
     REG_MSG,        // 注册消息
     REG_MSG_ACK,    // 注册消息响应
-
+    ONE_CHAT_MSG,   // 点对点聊天消息
 };
 
+// 用户的在线状态枚举
 enum EnUserState {
     ONLINE,  // 在线
     OFFLINE  // 离线
 };
 
-enum EnGroupRole {
-    CREATOR,
-    NORMAL
-};
+// 用户的群身份枚举
+enum EnGroupRole { CREATOR, NORMAL };
+
+const int JSON_DUMP_INDENT = 4;// json对象序列化时格式化缩进值
 
 #endif

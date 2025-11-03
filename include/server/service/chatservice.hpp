@@ -8,6 +8,7 @@
 #include "json.hpp"
 #include "muduo/net/TcpConnection.h"
 #include "usermodel.hpp"
+#include "offlinemsgmodel.hpp"
 using namespace std;
 using namespace muduo;
 using namespace muduo::net;
@@ -25,26 +26,31 @@ class ChatService
     MsgHandler getHandler(int msgid);
 
     // 处理客户端异常退出
-    void clientCloseException(const TcpConnectionPtr &conn);
+    void clientCloseException(const TcpConnectionPtr& conn);
+    // 服务器异常，业务重置方法
+    void reset();
     
     // 处理登录业务
     void login(const TcpConnectionPtr& conn, json js, Timestamp);
     // 处理注册业务
     void reg(const TcpConnectionPtr& conn, json js, Timestamp);
-
+    // 一对一聊天服务
+    void oneChat(const TcpConnectionPtr& conn, json js, Timestamp);
    private:
     // 注册消息以及对应的Handler回调操作
     ChatService();
     // 存储消息id和其对应的业务处理方法
     unordered_map<int, MsgHandler> _msgHandlerMap;
 
-    // 存储在线用户的通信连接，要考虑线程安全
+    // [要考虑线程安全] 存储在线用户的通信连接
     unordered_map<int, TcpConnectionPtr> _userConnMap;
     // 定义互斥锁，保证_userConnMap是线程安全的
     mutex _connMutex;
 
-    // 用户数据模型,定义其相关数据库操作
+    // 用户数据操作类对象
     UserModel _userModel;
+    // 离线信息操作类对象
+    OfflineMsgModel _offlineMsgModel;
 
 };
 

@@ -26,6 +26,8 @@ ChatService::ChatService()
         {LOGIN_MSG, std::bind(&ChatService::login, this, _1, _2, _3)});
     _msgHandlerMap.insert(
         {REG_MSG, std::bind(&ChatService::reg, this, _1, _2, _3)});
+    _msgHandlerMap.insert(
+        {ONE_CHAT_MSG, std::bind(&ChatService::oneChat, this, _1, _2, _3)});
 }
 
 MsgHandler ChatService::getHandler(int msgid)
@@ -50,10 +52,10 @@ void ChatService::clientCloseException(const TcpConnectionPtr& conn)
     {
         lock_guard<mutex> lock(_connMutex);
         // 从连接上下文中获取用户id，直接根据键值删除连接映射
-        if (conn->getContext().type() == typeid(int))
+        if (conn->getContext().type() == typeid(json))
         {
-            id = boost::any_cast<int>(conn->getContext());
-            LOG_INFO << id;// FIXME
+            auto contextJs = boost::any_cast<json>(conn->getContext());
+            id = contextJs["id"];
             // 从_connMap中删除
             _userConnMap.erase(id);
         }
@@ -64,6 +66,12 @@ void ChatService::clientCloseException(const TcpConnectionPtr& conn)
     {
         _userModel.updateStateById(string(enum_name(OFFLINE)), id);
     }
+}
+
+void ChatService::reset()
+{
+    // 用户全部离线
+    _userModel.resetState();
 }
 
 void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
@@ -85,7 +93,7 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
             response["msgid"] = LOGIN_MSG_ACK;
             response["errno"] = 2;
             response["errormsg"] = "账号已在线！";
-            conn->send(response.dump());
+            conn->send(response.dump(JSON_DUMP_INDENT));
         }
         else
         {
@@ -99,7 +107,9 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
             }
 
             // 在连接上下文中保存用户id
-            conn->setContext(id);
+            json contextJs;
+            contextJs["id"] = id;
+            conn->setContext(contextJs);
 
             // 更新用户状态信息
             _userModel.updateStateById(string(enum_name(ONLINE)), id);
@@ -110,7 +120,17 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
             response["errno"] = 0;
             response["id"] = user.getId();
             response["name"] = user.getName();
-            conn->send(response.dump());
+            // 查询登录用户是否有离线消息
+            vector<string> msgs = _offlineMsgModel.query(id);
+            if (!msgs.empty())
+            {
+                // 有离线消息
+                response["offlinemsgs"] = msgs;
+                // 读取该用户的离线消息后，把该用户的所有离线消息删除
+                _offlineMsgModel.remove(id);
+            }
+
+            conn->send(response.dump(JSON_DUMP_INDENT));
         }
     }
     else
@@ -120,7 +140,7 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
         response["msgid"] = LOGIN_MSG_ACK;
         response["errno"] = 1;
         response["errormsg"] = "用户名或密码错误！";
-        conn->send(response.dump());
+        conn->send(response.dump(JSON_DUMP_INDENT));
     }
 }
 
@@ -146,7 +166,7 @@ void ChatService::reg(const TcpConnectionPtr& conn, json js, Timestamp)
         response["msgid"] = REG_MSG_ACK;
         response["errno"] = 0;
         response["id"] = user.getId();
-        conn->send(response.dump());
+        conn->send(response.dump(JSON_DUMP_INDENT));
     }
     else
     {
@@ -154,6 +174,40 @@ void ChatService::reg(const TcpConnectionPtr& conn, json js, Timestamp)
         json response;
         response["msgid"] = REG_MSG_ACK;
         response["errno"] = 1;
-        conn->send(response.dump());
+        conn->send(response.dump(JSON_DUMP_INDENT));
+    }
+}
+
+void ChatService::oneChat(const TcpConnectionPtr& conn, json js, Timestamp)
+{
+    /**
+     * msgid, id, name, to, msg
+     */
+
+    // 解析发送对象用户id
+    int toId = js["to"];
+
+    // 判断是否在线，如果在线获取连接
+    bool isOnline = false;
+    if (toId != -1)
+    {
+        lock_guard<mutex> lock(_connMutex);
+        auto it = _userConnMap.find(toId);
+        if (it != _userConnMap.end())
+        {
+            isOnline = true;
+            // 在线，直接转发消息
+            _userConnMap[toId]->send(js.dump(JSON_DUMP_INDENT));
+        }
+    }
+
+    if (isOnline)
+    {
+        // 在线
+    }
+    else
+    {
+        // toId用户离线，存储离线消息
+        _offlineMsgModel.insert(toId, js.dump());
     }
 }

@@ -80,3 +80,20 @@ bool UserModel::updateStateById(string state, int id)
 
     return false;
 }
+
+void UserModel::resetState()
+{
+    // 构造sql语句
+    char sql[1024] = {0};
+    const string strOFFLINE = string(enum_name(OFFLINE)),
+                 strONLINE = string(enum_name(ONLINE));
+    sprintf(sql, "UPDATE user set state = '%s' WHERE state = '%s'",
+            strOFFLINE.c_str(), strONLINE.c_str());
+
+    // 执行更新操作
+    MySQL mysql;
+    if (mysql.connect())
+    {
+        mysql.update(sql);
+    }
+}

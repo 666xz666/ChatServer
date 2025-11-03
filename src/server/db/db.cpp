@@ -16,7 +16,7 @@ bool MySQL::connect()
     {
         // C/C++代码默认的编码字符是ASCII，如果不设置，从MySQL上拉下来的中文显示乱码
         mysql_query(_conn, "set names gbk");
-        LOG_INFO << "connect mysql success!";
+        // LOG_INFO << "connect mysql success!";
     }
     else
     {
@@ -34,9 +34,11 @@ bool MySQL::update(string sql)
     {
         const char* errorMsg = mysql_error(_conn);
         LOG_INFO << __FILE__ << ":" << __LINE__ << ":" << sql
-                 << "更新失败! msg: " << errorMsg;
+                 << "[ERROR]更新失败! sql: " << sql << " msg: " << errorMsg;
         return false;
     }
+
+    LOG_INFO << "execute update sql: " << sql;
     return true;
 }
 
@@ -45,8 +47,11 @@ MYSQL_RES* MySQL::query(string sql)
     if (mysql_query(_conn, sql.c_str()))
     {
         LOG_INFO << __FILE__ << ":" << __LINE__ << ":" << sql
-                 << "查询失败! msg: " << mysql_error(_conn);
+                 << "[ERROR]查询失败! sql: " << sql
+                 << " msg: " << mysql_error(_conn);
         return nullptr;
     }
+
+    LOG_INFO << "execute query sql: " << sql;
     return mysql_use_result(_conn);
 }

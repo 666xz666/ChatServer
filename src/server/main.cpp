@@ -1,14 +1,28 @@
+#include <signal.h>
+
 #include <iostream>
 
 #include "chatserver.hpp"
+#include "chatservice.hpp"
 using namespace std;
 
 #include <muduo/base/Logging.h>
 
+
+
+// 服务器异常退出前，处理方法
+void resetHandler(int)
+{
+    ChatService::instance()->reset();
+    exit(0);
+}
+
 int main()
 {
-    // FIXME: 设置日志级别为DEBUG便于调试
+    // FIX-ME: 设置日志级别为DEBUG便于调试
     // muduo::Logger::setLogLevel(muduo::Logger::DEBUG);
+
+    signal(SIGINT, resetHandler);
 
     EventLoop loop;
     InetAddress addr("127.0.0.1", 6000);
