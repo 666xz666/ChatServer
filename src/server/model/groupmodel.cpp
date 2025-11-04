@@ -13,7 +13,7 @@ bool GroupModel::createGroup(Group &group, int userId)
         sprintf(
             sql1,
             "INSERT INTO allgrouop(groupname, groupdesc) VALUES('%s', '%s')",
-            group.getGroupName().c_str(), group.getGroupDescription().c_str());
+            group.getGroupName().c_str(), group.getGroupDesc().c_str());
         // 2. 创建群组用户sql
         char sql2[1024] = {0};
         string roleStr = string(enum_name(CREATOR));
@@ -84,7 +84,7 @@ vector<Group> GroupModel::queryGroups(int userId)
                                 Group group;
                                 group.setId(atoi(row[0]));
                                 group.setGroupName(row[1]);
-                                group.setGroupDescription(row[2]);
+                                group.setGroupDesc(row[2]);
                                 groupVec.push_back(group);
                         }
 
@@ -110,7 +110,7 @@ vector<Group> GroupModel::queryGroups(int userId)
                         MYSQL_ROW row;
                         while ((row = mysql_fetch_row(res)) != nullptr)
                         {
-                                User user;
+                                GroupUser user;
                                 user.setId(atoi(row[0]));
                                 user.setName(row[1]);
                                 user.setState(row[2]);

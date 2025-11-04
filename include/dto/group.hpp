@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "user.hpp"
+#include "groupuser.hpp"
 
 // 群组ORM类
 class Group
@@ -25,17 +25,17 @@ class Group
         {
                 this->groupName = groupName;
         }
-        std::string getGroupDescription() { return groupDescription; }
-        void setGroupDescription(std::string groupDescription)
+        std::string getGroupDesc() { return groupDescription; }
+        void setGroupDesc(std::string groupDescription)
         {
                 this->groupDescription = groupDescription;
         }
-        std::vector<User> getUsers() { return users; }
+        std::vector<GroupUser> getUsers() { return users; }
 
        private:
         int id;
         std::string groupName;
         std::string groupDescription;
-        std::vector<User> users;
+        std::vector<GroupUser> users;
 };
 #endif
