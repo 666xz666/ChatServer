@@ -23,6 +23,8 @@ int main()
     // muduo::Logger::setLogLevel(muduo::Logger::DEBUG);
 
     signal(SIGINT, resetHandler);
+    signal(SIGTERM, resetHandler);
+    signal(SIGABRT, resetHandler);
 
     EventLoop loop;
     InetAddress addr("127.0.0.1", 6000);

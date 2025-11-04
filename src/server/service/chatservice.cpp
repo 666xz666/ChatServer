@@ -28,6 +28,8 @@ ChatService::ChatService()
         {REG_MSG, std::bind(&ChatService::reg, this, _1, _2, _3)});
     _msgHandlerMap.insert(
         {ONE_CHAT_MSG, std::bind(&ChatService::oneChat, this, _1, _2, _3)});
+    _msgHandlerMap.insert(
+        {ADD_FRIEND_MSG, std::bind(&ChatService::addFriend, this, _1, _2, _3)});
 }
 
 MsgHandler ChatService::getHandler(int msgid)
@@ -120,15 +122,25 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
             response["errno"] = 0;
             response["id"] = user.getId();
             response["name"] = user.getName();
+
             // 查询登录用户是否有离线消息
             vector<string> msgs = _offlineMsgModel.query(id);
-            if (!msgs.empty())
+            response["offlinemsgs"] = msgs;
+            // 读取该用户的离线消息后，把该用户的所有离线消息删除
+            _offlineMsgModel.remove(id);
+
+            // 查询好友信息并返回
+            vector<User> friends = _friendModel.query(id);
+            vector<string> vecFriends;
+            for (auto& _friend : friends)
             {
-                // 有离线消息
-                response["offlinemsgs"] = msgs;
-                // 读取该用户的离线消息后，把该用户的所有离线消息删除
-                _offlineMsgModel.remove(id);
+                json js;
+                js["id"] = _friend.getId();
+                js["name"] = _friend.getName();
+                js["state"] = _friend.getState();
+                vecFriends.push_back(js.dump(JSON_DUMP_INDENT));
             }
+            response["friends"] = vecFriends;
 
             conn->send(response.dump(JSON_DUMP_INDENT));
         }
@@ -209,5 +221,32 @@ void ChatService::oneChat(const TcpConnectionPtr& conn, json js, Timestamp)
     {
         // toId用户离线，存储离线消息
         _offlineMsgModel.insert(toId, js.dump());
+    }
+}
+
+void ChatService::addFriend(const TcpConnectionPtr& conn, json js, Timestamp)
+{
+    // 解析字段
+    int id = js["id"];
+    int friendId = js["friendid"];
+
+    // 添加好友
+    bool res = _friendModel.insert(id, friendId);
+
+    if (res)
+    {
+        // 添加成功
+        json response;
+        response["msgid"] = ADD_FRIEND_MSG_ACK;
+        response["errno"] = 0;
+        conn->send(response.dump(JSON_DUMP_INDENT));
+    }
+    else
+    {
+        // 添加失败
+        json response;
+        response["msgid"] = ADD_FRIEND_MSG_ACK;
+        response["errno"] = 1;
+        conn->send(response.dump(JSON_DUMP_INDENT));
     }
 }

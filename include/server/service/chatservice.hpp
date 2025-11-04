@@ -7,8 +7,11 @@
 
 #include "json.hpp"
 #include "muduo/net/TcpConnection.h"
+
 #include "usermodel.hpp"
 #include "offlinemsgmodel.hpp"
+#include "friendmodel.hpp"
+
 using namespace std;
 using namespace muduo;
 using namespace muduo::net;
@@ -36,6 +39,8 @@ class ChatService
     void reg(const TcpConnectionPtr& conn, json js, Timestamp);
     // 一对一聊天服务
     void oneChat(const TcpConnectionPtr& conn, json js, Timestamp);
+    // 添加好友业务
+    void addFriend(const TcpConnectionPtr& conn, json js, Timestamp);
    private:
     // 注册消息以及对应的Handler回调操作
     ChatService();
@@ -51,6 +56,8 @@ class ChatService
     UserModel _userModel;
     // 离线信息操作类对象
     OfflineMsgModel _offlineMsgModel;
+    // 好友数据操作类对象
+    FriendModel _friendModel;
 
 };
 
