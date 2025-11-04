@@ -81,8 +81,6 @@ void ChatService::clientCloseException(const TcpConnectionPtr& conn)
         }
 }
 
-
-
 void ChatService::reset()
 {
         // 用户全部离线
@@ -90,8 +88,9 @@ void ChatService::reset()
 }
 
 /**
- * // TODO: list below
- * 1. errno枚举
+ * // TODO: listed below
+ * 1. errno枚举细化
+ * 2. 群聊相关服务的单元测试
  */
 
 void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)

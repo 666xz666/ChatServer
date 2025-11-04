@@ -2,8 +2,6 @@
 
 #include "db.h"
 
-
-
 bool OfflineMsgModel::insert(int userId, string msg)
 {
         // 构造sql
@@ -15,7 +13,7 @@ bool OfflineMsgModel::insert(int userId, string msg)
         MySQL mysql;
         if (mysql.connect())
         {
-               return mysql.update(sql);
+                return mysql.update(sql);
         }
 
         return false;
@@ -34,7 +32,7 @@ void OfflineMsgModel::remove(int userId)
                 mysql.update(sql);
         }
 
-        // TODO: 处理执行sql失败的情况
+        // TODO: 处理离线消息删除sql失败的情况
 }
 
 vector<string> OfflineMsgModel::query(int userId)

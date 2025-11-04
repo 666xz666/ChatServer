@@ -4,7 +4,7 @@
 #include "public.hpp"
 #include "user.hpp"
 
-// 用户数据库操作类
+// 用户数据操作类
 class UserModel
 {
        public:

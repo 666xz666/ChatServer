@@ -40,6 +40,6 @@ enum EnUserState {
 // 用户的群身份枚举
 enum EnGroupRole { CREATOR, NORMAL };
 
-const int JSON_DUMP_INDENT = 4;  // json对象序列化时格式化缩进值
+static const int JSON_DUMP_INDENT = 4;  // json对象序列化时格式化缩进值
 
 #endif
