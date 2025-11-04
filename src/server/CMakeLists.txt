@@ -3,9 +3,13 @@ aux_source_directory(./db DB_LIST)
 aux_source_directory(./model MODEL_LIST)
 aux_source_directory(./service SERVICE_LIST)
 
-add_executable(ChatServer ${SRC_LIST} ${DB_LIST} ${MODEL_LIST} ${SERVICE_LIST})
-target_link_libraries(
-    ChatServer 
-    muduo_net muduo_base pthread 
+add_executable(ChatServer
+    ${SRC_LIST}
+    ${DB_LIST}
+    ${MODEL_LIST}
+    ${SERVICE_LIST}
+)
+target_link_libraries(ChatServer
+    muduo_net muduo_base pthread
     mysqlclient
-    )
+)

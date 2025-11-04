@@ -5,6 +5,7 @@
 #include <mysql/mysql.h>
 
 #include <iostream>
+#include <vector>
 using namespace std;
 using namespace muduo;
 
@@ -27,6 +28,8 @@ class MySQL
         bool connect();
         // 更新操作
         bool update(string sql);
+        // 批量更新事务，处理回滚, 适用于前后sql不相互依赖
+        bool update(vector<string> sqlVec);
         // 查询操作
         MYSQL_RES *query(string sql);
         // 获取连接

@@ -34,6 +34,12 @@ ChatService::ChatService()
         _msgHandlerMap.insert(
             {CREATE_GROUP_MSG,
              std::bind(&ChatService::createGroup, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {GROUP_CHAT_MSG,
+             std::bind(&ChatService::groupChat, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {GROUP_CHAT_MSG,
+             std::bind(&ChatService::groupChat, this, _1, _2, _3)});
 }
 
 MsgHandler ChatService::getHandler(int msgid)
@@ -75,11 +81,18 @@ void ChatService::clientCloseException(const TcpConnectionPtr& conn)
         }
 }
 
+
+
 void ChatService::reset()
 {
         // 用户全部离线
         _userModel.resetState();
 }
+
+/**
+ * // TODO: list below
+ * 1. errno枚举
+ */
 
 void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
 {
@@ -164,8 +177,6 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
 
 void ChatService::reg(const TcpConnectionPtr& conn, json js, Timestamp)
 {
-        // LOG_DEBUG<<"do register service...";
-
         // 解析字段
         string name = js["name"];
         string pwd = js["password"];
@@ -216,6 +227,11 @@ void ChatService::oneChat(const TcpConnectionPtr& conn, json js, Timestamp)
                         isOnline = true;
                         // 在线，直接转发消息
                         _userConnMap[toId]->send(js.dump(JSON_DUMP_INDENT));
+
+                        json response;
+                        response["msgid"] = ONE_CHAT_MSG_ACK;
+                        response["errno"] = 0;
+                        conn->send(response.dump(JSON_DUMP_INDENT));
                 }
         }
 
@@ -226,7 +242,20 @@ void ChatService::oneChat(const TcpConnectionPtr& conn, json js, Timestamp)
         else
         {
                 // toId用户离线，存储离线消息
-                _offlineMsgModel.insert(toId, js.dump());
+                if (_offlineMsgModel.insert(toId, js.dump()))
+                {
+                        json response;
+                        response["msgid"] = ONE_CHAT_MSG_ACK;
+                        response["errno"] = 0;
+                        conn->send(response.dump(JSON_DUMP_INDENT));
+                }
+                else
+                {
+                        json response;
+                        response["msgid"] = ONE_CHAT_MSG_ACK;
+                        response["errno"] = 1;
+                        conn->send(response.dump(JSON_DUMP_INDENT));
+                }
         }
 }
 
@@ -259,6 +288,74 @@ void ChatService::addFriend(const TcpConnectionPtr& conn, json js, Timestamp)
 
 void ChatService::createGroup(const TcpConnectionPtr& conn, json js, Timestamp)
 {
-        // TODO: 创建群组
-        }
+        // 解析字段
+        int userId = js["id"];
+        string name = js["groupname"];
+        string desc = js["groupdesc"];
 
+        // 创建群组
+        Group group(-1, name, desc);
+        if (_groupModel.createGroup(group, userId))
+        {
+                // 创建成功
+                json response;
+                response["msgid"] = CREATE_GROUP_MSG_ACK;
+                response["errno"] = 0;
+                response["groupid"] = group.getId();
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
+        else
+        {
+                // 创建失败
+                json response;
+                response["msgid"] = CREATE_GROUP_MSG_ACK;
+                response["errno"] = 1;
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
+}
+
+void ChatService::joinGroup(const TcpConnectionPtr& conn, json js, Timestamp)
+{
+        // 解析字段
+        int userId = js["id"];
+        int groupId = js["groupid"];
+        if (_groupModel.joinGroup(userId, groupId, NORMAL))
+        {
+                // 添加成功
+                json response;
+                response["msgid"] = JOIN_GROUP_MSG_ACK;
+                response["errno"] = 0;
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
+        else
+        {
+                // 添加失败
+                json response;
+                response["msgid"] = JOIN_GROUP_MSG_ACK;
+                response["errno"] = 1;
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
+}
+
+void ChatService::groupChat(const TcpConnectionPtr& conn, json js, Timestamp)
+{
+        // 解析字段
+        int userId = js["id"];
+        int groupId = js["groupid"];
+        vector<int> userIds = _groupModel.queryGroupUsers(userId, groupId);
+        for (auto id : userIds)
+        {
+                lock_guard<mutex> lock(_connMutex);
+                auto it = _userConnMap.find(id);
+                if (it != _userConnMap.end())
+                {
+                        // 在线，转发消息
+                        _userConnMap[id]->send(js.dump(JSON_DUMP_INDENT));
+                }
+                else
+                {
+                        // 离线，存储离线消息
+                        _offlineMsgModel.insert(id, js.dump());
+                }
+        }
+}

@@ -20,8 +20,10 @@ include_directories(${PROJECT_SOURCE_DIR}/include/server/db)
 include_directories(${PROJECT_SOURCE_DIR}/include/dto)
 include_directories(${PROJECT_SOURCE_DIR}/include/server/model)
 include_directories(${PROJECT_SOURCE_DIR}/include/server/service)
-
 include_directories(${PROJECT_SOURCE_DIR}/thirdparty)
+
+# 配置lib库搜索路径
+#
 
 # 指定搜索的子目录
 # add_subdirectory(test/test_muduo)

@@ -22,18 +22,22 @@ class User
         string getName() const { return name; }
         string getPassword() const { return password; }
         string getState() const { return state; }
+        string getRole() const { return role; }
 
         // setter方法
-        void setId(int id) { this->id = id; }
+        void setId(const int id) { this->id = id; }
         void setName(const string& name) { this->name = name; }
         void setPassword(const string& password) { this->password = password; }
         void setState(const string& state) { this->state = state; }
+        void setRole(const string& role) { this->role = role; }
 
        private:
         int id;
         string name;
         string password;
         string state;
+
+        string role;
 };
 
 #endif

@@ -2,9 +2,9 @@
 
 #include "db.h"
 
-// TODO: 处理执行sql失败的情况
 
-void OfflineMsgModel::insert(int userId, string msg)
+
+bool OfflineMsgModel::insert(int userId, string msg)
 {
         // 构造sql
         char sql[1024] = {0};
@@ -15,8 +15,10 @@ void OfflineMsgModel::insert(int userId, string msg)
         MySQL mysql;
         if (mysql.connect())
         {
-                mysql.update(sql);
+               return mysql.update(sql);
         }
+
+        return false;
 }
 
 void OfflineMsgModel::remove(int userId)
@@ -31,6 +33,8 @@ void OfflineMsgModel::remove(int userId)
         {
                 mysql.update(sql);
         }
+
+        // TODO: 处理执行sql失败的情况
 }
 
 vector<string> OfflineMsgModel::query(int userId)

@@ -88,7 +88,7 @@ void UserModel::resetState()
         char sql[1024] = {0};
         const string strOFFLINE = string(enum_name(OFFLINE)),
                      strONLINE = string(enum_name(ONLINE));
-        sprintf(sql, "UPDATE user set state = '%s' WHERE state = '%s'",
+        sprintf(sql, "UPDATE user SET state = '%s' WHERE state = '%s'",
                 strOFFLINE.c_str(), strONLINE.c_str());
 
         // 执行更新操作

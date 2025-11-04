@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "friendmodel.hpp"
+#include "groupmodel.hpp"
 #include "json.hpp"
 #include "muduo/net/TcpConnection.h"
 #include "offlinemsgmodel.hpp"
@@ -42,6 +43,10 @@ class ChatService
         void addFriend(const TcpConnectionPtr& conn, json js, Timestamp);
         // 创建群组业务
         void createGroup(const TcpConnectionPtr& conn, json js, Timestamp);
+        // 加入群组业务
+        void joinGroup(const TcpConnectionPtr& conn, json js, Timestamp);
+        // 群组聊天业务
+        void groupChat(const TcpConnectionPtr& conn, json js, Timestamp);
 
        private:
         // 注册消息以及对应的Handler回调操作
@@ -60,6 +65,8 @@ class ChatService
         OfflineMsgModel _offlineMsgModel;
         // 好友数据操作类对象
         FriendModel _friendModel;
+        // 群组数据操作类对象
+        GroupModel _groupModel;
 };
 
 #endif

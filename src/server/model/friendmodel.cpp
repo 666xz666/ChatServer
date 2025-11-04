@@ -6,7 +6,7 @@ bool FriendModel::insert(int userId, int friendId)
 {
         // 1.组装sql语句
         char sql[1024] = {0};
-        sprintf(sql, "insert into friend values(%d, %d)", userId, friendId);
+        sprintf(sql, "INSERT INTO friend VALUES(%d, %d)", userId, friendId);
 
         // 2.执行sql语句
         MySQL mysql;
