@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "user.hpp"
-using namespace std;
 
 // 朋友列表数据操作类
 class FriendModel
@@ -14,7 +13,7 @@ class FriendModel
         // 添加好友
         bool insert(int userId, int friendId);
         // 查询好友列表
-        vector<User> query(int userId);
+        std::vector<User> query(int userId);
 };
 
 #endif

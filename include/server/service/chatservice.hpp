@@ -7,20 +7,13 @@
 
 #include "friendmodel.hpp"
 #include "groupmodel.hpp"
+#include "json.hpp"
+#include "muduo/net/TcpConnection.h"
 #include "offlinemsgmodel.hpp"
 #include "usermodel.hpp"
 
-#include "json.hpp"
-#include "muduo/net/TcpConnection.h"
-
-
-using namespace std;
-using namespace muduo;
-using namespace muduo::net;
-using namespace nlohmann;
-
-using MsgHandler =
-    function<void(const TcpConnectionPtr& conn, json js, Timestamp)>;
+using MsgHandler = std::function<void(const muduo::net::TcpConnectionPtr& conn,
+                                      nlohmann::json js, muduo::Timestamp)>;
 
 class ChatService
 {
@@ -31,35 +24,42 @@ class ChatService
         MsgHandler getHandler(int msgid);
 
         // 处理客户端异常退出
-        void clientCloseException(const TcpConnectionPtr& conn);
+        void clientCloseException(const muduo::net::TcpConnectionPtr& conn);
         // 服务器异常，业务重置方法
         void reset();
 
         // 处理登录业务
-        void login(const TcpConnectionPtr& conn, json js, Timestamp);
+        void login(const muduo::net::TcpConnectionPtr& conn, nlohmann::json js,
+                   muduo::Timestamp);
         // 处理注册业务
-        void reg(const TcpConnectionPtr& conn, json js, Timestamp);
+        void reg(const muduo::net::TcpConnectionPtr& conn, nlohmann::json js,
+                 muduo::Timestamp);
         // 一对一聊天服务
-        void oneChat(const TcpConnectionPtr& conn, json js, Timestamp);
+        void oneChat(const muduo::net::TcpConnectionPtr& conn,
+                     nlohmann::json js, muduo::Timestamp);
         // 添加好友业务
-        void addFriend(const TcpConnectionPtr& conn, json js, Timestamp);
+        void addFriend(const muduo::net::TcpConnectionPtr& conn,
+                       nlohmann::json js, muduo::Timestamp);
         // 创建群组业务
-        void createGroup(const TcpConnectionPtr& conn, json js, Timestamp);
+        void createGroup(const muduo::net::TcpConnectionPtr& conn,
+                         nlohmann::json js, muduo::Timestamp);
         // 加入群组业务
-        void joinGroup(const TcpConnectionPtr& conn, json js, Timestamp);
+        void joinGroup(const muduo::net::TcpConnectionPtr& conn,
+                       nlohmann::json js, muduo::Timestamp);
         // 群组聊天业务
-        void groupChat(const TcpConnectionPtr& conn, json js, Timestamp);
+        void groupChat(const muduo::net::TcpConnectionPtr& conn,
+                       nlohmann::json js, muduo::Timestamp);
 
        private:
         // 注册消息以及对应的Handler回调操作
         ChatService();
         // 存储消息id和其对应的业务处理方法
-        unordered_map<int, MsgHandler> _msgHandlerMap;
+        std::unordered_map<int, MsgHandler> _msgHandlerMap;
 
         // [要考虑线程安全] 存储在线用户的通信连接
-        unordered_map<int, TcpConnectionPtr> _userConnMap;
+        std::unordered_map<int, muduo::net::TcpConnectionPtr> _userConnMap;
         // 定义互斥锁，保证_userConnMap是线程安全的
-        mutex _connMutex;
+        std::mutex _connMutex;
 
         // 用户数据操作类对象
         UserModel _userModel;

@@ -4,40 +4,42 @@
 #include <string>
 
 #include "public.hpp"
-using namespace std;
 
 // 用户ORM（Object-Relational Mapping）
 class User
 {
        public:
         // 构造函数
-        User(int id = -1, string name = "", string password = "",
-             string state = string(enum_name(OFFLINE)))
+        User(int id = -1, std::string name = "", std::string password = "",
+             std::string state = std::string(magic_enum::enum_name(OFFLINE)))
             : id(id), name(name), password(password), state(state)
         {
         }
 
         // getter方法
         int getId() const { return id; }
-        string getName() const { return name; }
-        string getPassword() const { return password; }
-        string getState() const { return state; }
-        string getRole() const { return role; }
+        std::string getName() const { return name; }
+        std::string getPassword() const { return password; }
+        std::string getState() const { return state; }
+        std::string getRole() const { return role; }
 
         // setter方法
         void setId(const int id) { this->id = id; }
-        void setName(const string& name) { this->name = name; }
-        void setPassword(const string& password) { this->password = password; }
-        void setState(const string& state) { this->state = state; }
-        void setRole(const string& role) { this->role = role; }
+        void setName(const std::string& name) { this->name = name; }
+        void setPassword(const std::string& password)
+        {
+                this->password = password;
+        }
+        void setState(const std::string& state) { this->state = state; }
+        void setRole(const std::string& role) { this->role = role; }
 
        private:
         int id;
-        string name;
-        string password;
-        string state;
+        std::string name;
+        std::string password;
+        std::string state;
 
-        string role;
+        std::string role;
 };
 
 #endif

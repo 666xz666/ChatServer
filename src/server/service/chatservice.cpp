@@ -5,6 +5,10 @@
 #include "public.hpp"
 
 using namespace muduo;
+using namespace muduo::net;
+using namespace magic_enum;
+using namespace std;
+using namespace nlohmann;
 
 ChatService* ChatService::instance()
 {

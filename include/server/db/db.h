@@ -6,15 +6,13 @@
 
 #include <iostream>
 #include <vector>
-using namespace std;
-using namespace muduo;
 
 // 数据库配置信息
-static string server = "127.0.0.1";
+static std::string server = "127.0.0.1";
 static unsigned int port = 4406;
-static string user = "root";
-static string password = "123456";
-static string dbname = "chat";
+static std::string user = "root";
+static std::string password = "123456";
+static std::string dbname = "chat";
 
 // 数据库操作类
 class MySQL
@@ -27,11 +25,11 @@ class MySQL
         // 连接数据库
         bool connect();
         // 更新操作
-        bool update(string sql);
+        bool update(std::string sql);
         // 批量更新事务，处理回滚, 适用于前后sql不相互依赖
-        bool update(vector<string> sqlVec);
+        bool update(std::vector<std::string> sqlVec);
         // 查询操作
-        MYSQL_RES *query(string sql);
+        MYSQL_RES *query(std::string sql);
         // 获取连接
         MYSQL *getConnection();
 

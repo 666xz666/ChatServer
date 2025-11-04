@@ -2,6 +2,9 @@
 
 #include "db.h"
 
+using namespace std;
+using namespace magic_enum;
+
 bool GroupModel::createGroup(Group &group, int userId)
 {
         // 构造sql

@@ -4,9 +4,12 @@
 
 #include "chatservice.hpp"
 #include "json.hpp"
+
 using namespace std;
 using namespace placeholders;
 using namespace nlohmann;
+using namespace muduo;
+using namespace muduo::net;
 
 ChatServer::ChatServer(EventLoop* loop, const InetAddress& listenAddr,
                        const string& nameArg)

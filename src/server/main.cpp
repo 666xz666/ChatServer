@@ -1,12 +1,14 @@
+#include <muduo/base/Logging.h>
 #include <signal.h>
 
 #include <iostream>
 
 #include "chatserver.hpp"
 #include "chatservice.hpp"
-using namespace std;
 
-#include <muduo/base/Logging.h>
+using namespace std;
+using namespace muduo;
+using namespace muduo::net;
 
 // 服务器异常退出前，处理方法
 void resetHandler(int)

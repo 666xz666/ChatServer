@@ -3,7 +3,9 @@
 #include <iostream>
 
 #include "db.h"
+
 using namespace std;
+using namespace magic_enum;
 
 bool UserModel::insert(User &user)
 {

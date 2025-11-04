@@ -2,6 +2,8 @@
 
 #include "db.h"
 
+using namespace std;
+
 bool FriendModel::insert(int userId, int friendId)
 {
         // 1.组装sql语句

@@ -5,13 +5,13 @@
 #include <vector>
 
 #include "user.hpp"
-using namespace std;
 
 // 群组ORM类
 class Group
 {
        public:
-        Group(int id = -1, string groupName = "", string groupDescription = "")
+        Group(int id = -1, std::string groupName = "",
+              std::string groupDescription = "")
         {
                 this->id = id;
                 this->groupName = groupName;
@@ -20,19 +20,22 @@ class Group
         // Getters and Setters
         int getId() { return id; }
         void setId(int id) { this->id = id; }
-        string getGroupName() { return groupName; }
-        void setGroupName(string groupName) { this->groupName = groupName; }
-        string getGroupDescription() { return groupDescription; }
-        void setGroupDescription(string groupDescription)
+        std::string getGroupName() { return groupName; }
+        void setGroupName(std::string groupName)
+        {
+                this->groupName = groupName;
+        }
+        std::string getGroupDescription() { return groupDescription; }
+        void setGroupDescription(std::string groupDescription)
         {
                 this->groupDescription = groupDescription;
         }
-        vector<User> getUsers() { return users; }
+        std::vector<User> getUsers() { return users; }
 
        private:
         int id;
-        string groupName;
-        string groupDescription;
-        vector<User> users;
+        std::string groupName;
+        std::string groupDescription;
+        std::vector<User> users;
 };
 #endif

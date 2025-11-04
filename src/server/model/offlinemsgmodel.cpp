@@ -2,6 +2,8 @@
 
 #include "db.h"
 
+using namespace std;
+
 bool OfflineMsgModel::insert(int userId, string msg)
 {
         // 构造sql
