@@ -2,54 +2,53 @@
 
 #include "db.h"
 
-
 bool FriendModel::insert(int userId, int friendId)
 {
+        // 1.组装sql语句
+        char sql[1024] = {0};
+        sprintf(sql, "insert into friend values(%d, %d)", userId, friendId);
 
-    // 1.组装sql语句
-    char sql[1024] = {0};
-    sprintf(sql, "insert into friend values(%d, %d)", userId, friendId);
+        // 2.执行sql语句
+        MySQL mysql;
+        if (mysql.connect())
+        {
+                return mysql.update(sql);
+        }
 
-    // 2.执行sql语句
-    MySQL mysql;
-    if (mysql.connect())
-    {
-        return mysql.update(sql);
-    }
-
-    return false;
+        return false;
 }
 
 vector<User> FriendModel::query(int userId)
 {
-    // 组装sql语句
-    char sql[1024] = {0};
-    sprintf(sql,
+        // 组装sql语句
+        char sql[1024] = {0};
+        sprintf(
+            sql,
             "SELECT a.id, a.name, a.state FROM user a INNER JOIN friend b ON "
             "b.friendid = a.id WHERE b.userid = %d",
             userId);
 
-    // 执行sql
-    vector<User> vec;
-    MySQL mysql;
-    if (mysql.connect())
-    {
-        MYSQL_RES *result = mysql.query(sql);
-        if (result != nullptr)
+        // 执行sql
+        vector<User> vec;
+        MySQL mysql;
+        if (mysql.connect())
         {
-            MYSQL_ROW row;
-            while ((row = mysql_fetch_row(result)) != nullptr)
-            {
-                User user;
-                user.setId(atoi(row[0]));
-                user.setName(row[1]);
-                user.setState(row[2]);
-                vec.push_back(user);
-            }
+                MYSQL_RES *result = mysql.query(sql);
+                if (result != nullptr)
+                {
+                        MYSQL_ROW row;
+                        while ((row = mysql_fetch_row(result)) != nullptr)
+                        {
+                                User user;
+                                user.setId(atoi(row[0]));
+                                user.setName(row[1]);
+                                user.setState(row[2]);
+                                vec.push_back(user);
+                        }
 
-            mysql_free_result(result);
+                        mysql_free_result(result);
+                }
         }
-    }
 
-    return vec;
+        return vec;
 }

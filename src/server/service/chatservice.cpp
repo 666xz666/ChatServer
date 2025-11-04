@@ -8,245 +8,257 @@ using namespace muduo;
 
 ChatService* ChatService::instance()
 {
-    /**
-     * 静态局部变量初始化：C++11标准规定，静态局部变量的初始化是线程安全的，编译器会自动处理同步机制
-     * 唯一实例保证：static ChatService service;
-     * 在整个程序生命周期内只初始化一次，避免了多次创建实例的问题
-     * 内存安全：静态变量存储在全局数据区，不会因为函数结束而销毁，确保返回的指针始终有效
-     * 无需额外同步：不需要手动添加互斥锁或其他同步机制，语言标准已经保证了线程安全
-     * 这种单例模式实现方式是现代C++推荐的线程安全单例写法。
-     */
-    static ChatService service;
-    return &service;
+        /**
+         * 静态局部变量初始化：C++11标准规定，静态局部变量的初始化是线程安全的，编译器会自动处理同步机制
+         * 唯一实例保证：static ChatService service;
+         * 在整个程序生命周期内只初始化一次，避免了多次创建实例的问题
+         * 内存安全：静态变量存储在全局数据区，不会因为函数结束而销毁，确保返回的指针始终有效
+         * 无需额外同步：不需要手动添加互斥锁或其他同步机制，语言标准已经保证了线程安全
+         * 这种单例模式实现方式是现代C++推荐的线程安全单例写法。
+         */
+        static ChatService service;
+        return &service;
 }
 
 ChatService::ChatService()
 {
-    _msgHandlerMap.insert(
-        {LOGIN_MSG, std::bind(&ChatService::login, this, _1, _2, _3)});
-    _msgHandlerMap.insert(
-        {REG_MSG, std::bind(&ChatService::reg, this, _1, _2, _3)});
-    _msgHandlerMap.insert(
-        {ONE_CHAT_MSG, std::bind(&ChatService::oneChat, this, _1, _2, _3)});
-    _msgHandlerMap.insert(
-        {ADD_FRIEND_MSG, std::bind(&ChatService::addFriend, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {LOGIN_MSG, std::bind(&ChatService::login, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {REG_MSG, std::bind(&ChatService::reg, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {ONE_CHAT_MSG, std::bind(&ChatService::oneChat, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {ADD_FRIEND_MSG,
+             std::bind(&ChatService::addFriend, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {CREATE_GROUP_MSG,
+             std::bind(&ChatService::createGroup, this, _1, _2, _3)});
 }
 
 MsgHandler ChatService::getHandler(int msgid)
 {
-    auto find = _msgHandlerMap.find(msgid);
-    if (find == _msgHandlerMap.end())
-    {
-        // 没找到对应的Handler
-        return [=](const TcpConnectionPtr& conn, json js, Timestamp) {
-            LOG_ERROR << "msgid: " << msgid << " can not find!";
-        };
-    }
-    else
-    {
-        return _msgHandlerMap[msgid];
-    }
+        auto find = _msgHandlerMap.find(msgid);
+        if (find == _msgHandlerMap.end())
+        {
+                // 没找到对应的Handler
+                return [=](const TcpConnectionPtr& conn, json js, Timestamp) {
+                        LOG_ERROR << "msgid: " << msgid << " can not find!";
+                };
+        }
+        else
+        {
+                return _msgHandlerMap[msgid];
+        }
 }
 
 void ChatService::clientCloseException(const TcpConnectionPtr& conn)
 {
-    int id = -1;
-    {
-        lock_guard<mutex> lock(_connMutex);
-        // 从连接上下文中获取用户id，直接根据键值删除连接映射
-        if (conn->getContext().type() == typeid(json))
+        int id = -1;
         {
-            auto contextJs = boost::any_cast<json>(conn->getContext());
-            id = contextJs["id"];
-            // 从_connMap中删除
-            _userConnMap.erase(id);
+                lock_guard<mutex> lock(_connMutex);
+                // 从连接上下文中获取用户id，直接根据键值删除连接映射
+                if (conn->getContext().type() == typeid(json))
+                {
+                        auto contextJs =
+                            boost::any_cast<json>(conn->getContext());
+                        id = contextJs["id"];
+                        // 从_connMap中删除
+                        _userConnMap.erase(id);
+                }
         }
-    }
 
-    // 更新用户的状态信息
-    if (id != -1)
-    {
-        _userModel.updateStateById(string(enum_name(OFFLINE)), id);
-    }
+        // 更新用户的状态信息
+        if (id != -1)
+        {
+                _userModel.updateStateById(string(enum_name(OFFLINE)), id);
+        }
 }
 
 void ChatService::reset()
 {
-    // 用户全部离线
-    _userModel.resetState();
+        // 用户全部离线
+        _userModel.resetState();
 }
 
 void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
 {
-    // LOG_DEBUG<<"do login service...";
+        // LOG_DEBUG<<"do login service...";
 
-    // 解析字段
-    int id = js["id"];
-    string password = js["password"];
+        // 解析字段
+        int id = js["id"];
+        string password = js["password"];
 
-    // 验证登录
-    User user = _userModel.getById(id);
-    if (user.getId() != -1 && user.getId() == id)
-    {
-        if (user.getState() == string(enum_name(ONLINE)))
+        // 验证登录
+        User user = _userModel.getById(id);
+        if (user.getId() != -1 && user.getId() == id)
         {
-            // 用户已在线
-            json response;
-            response["msgid"] = LOGIN_MSG_ACK;
-            response["errno"] = 2;
-            response["errormsg"] = "账号已在线！";
-            conn->send(response.dump(JSON_DUMP_INDENT));
+                if (user.getState() == string(enum_name(ONLINE)))
+                {
+                        // 用户已在线
+                        json response;
+                        response["msgid"] = LOGIN_MSG_ACK;
+                        response["errno"] = 2;
+                        response["errormsg"] = "账号已在线！";
+                        conn->send(response.dump(JSON_DUMP_INDENT));
+                }
+                else
+                {
+                        // 登录成功
+
+                        // 保存在线用户对应的连接
+                        {
+                                // trick: 互斥锁在上一个花括号作用域内生效！
+                                lock_guard<mutex> lock(_connMutex);
+                                _userConnMap.insert({id, conn});
+                        }
+
+                        // 在连接上下文中保存用户id
+                        json contextJs;
+                        contextJs["id"] = id;
+                        conn->setContext(contextJs);
+
+                        // 更新用户状态信息
+                        _userModel.updateStateById(string(enum_name(ONLINE)),
+                                                   id);
+
+                        // 响应
+                        json response;
+                        response["msgid"] = LOGIN_MSG_ACK;
+                        response["errno"] = 0;
+                        response["id"] = user.getId();
+                        response["name"] = user.getName();
+
+                        // 查询登录用户是否有离线消息
+                        vector<string> msgs = _offlineMsgModel.query(id);
+                        response["offlinemsgs"] = msgs;
+                        // 读取该用户的离线消息后，把该用户的所有离线消息删除
+                        _offlineMsgModel.remove(id);
+
+                        // 查询好友信息并返回
+                        vector<User> friends = _friendModel.query(id);
+                        vector<string> vecFriends;
+                        for (auto& _friend : friends)
+                        {
+                                json js;
+                                js["id"] = _friend.getId();
+                                js["name"] = _friend.getName();
+                                js["state"] = _friend.getState();
+                                vecFriends.push_back(js.dump(JSON_DUMP_INDENT));
+                        }
+                        response["friends"] = vecFriends;
+
+                        conn->send(response.dump(JSON_DUMP_INDENT));
+                }
         }
         else
         {
-            // 登录成功
-
-            // 保存在线用户对应的连接
-            {
-                // trick: 互斥锁在上一个花括号作用域内生效！
-                lock_guard<mutex> lock(_connMutex);
-                _userConnMap.insert({id, conn});
-            }
-
-            // 在连接上下文中保存用户id
-            json contextJs;
-            contextJs["id"] = id;
-            conn->setContext(contextJs);
-
-            // 更新用户状态信息
-            _userModel.updateStateById(string(enum_name(ONLINE)), id);
-
-            // 响应
-            json response;
-            response["msgid"] = LOGIN_MSG_ACK;
-            response["errno"] = 0;
-            response["id"] = user.getId();
-            response["name"] = user.getName();
-
-            // 查询登录用户是否有离线消息
-            vector<string> msgs = _offlineMsgModel.query(id);
-            response["offlinemsgs"] = msgs;
-            // 读取该用户的离线消息后，把该用户的所有离线消息删除
-            _offlineMsgModel.remove(id);
-
-            // 查询好友信息并返回
-            vector<User> friends = _friendModel.query(id);
-            vector<string> vecFriends;
-            for (auto& _friend : friends)
-            {
-                json js;
-                js["id"] = _friend.getId();
-                js["name"] = _friend.getName();
-                js["state"] = _friend.getState();
-                vecFriends.push_back(js.dump(JSON_DUMP_INDENT));
-            }
-            response["friends"] = vecFriends;
-
-            conn->send(response.dump(JSON_DUMP_INDENT));
+                // 验证失败
+                json response;
+                response["msgid"] = LOGIN_MSG_ACK;
+                response["errno"] = 1;
+                response["errormsg"] = "用户名或密码错误！";
+                conn->send(response.dump(JSON_DUMP_INDENT));
         }
-    }
-    else
-    {
-        // 验证失败
-        json response;
-        response["msgid"] = LOGIN_MSG_ACK;
-        response["errno"] = 1;
-        response["errormsg"] = "用户名或密码错误！";
-        conn->send(response.dump(JSON_DUMP_INDENT));
-    }
 }
 
 void ChatService::reg(const TcpConnectionPtr& conn, json js, Timestamp)
 {
-    // LOG_DEBUG<<"do register service...";
+        // LOG_DEBUG<<"do register service...";
 
-    // 解析字段
-    string name = js["name"];
-    string pwd = js["password"];
+        // 解析字段
+        string name = js["name"];
+        string pwd = js["password"];
 
-    // 构造ORM
-    User user;
-    user.setName(name);
-    user.setPassword(pwd);
+        // 构造ORM
+        User user;
+        user.setName(name);
+        user.setPassword(pwd);
 
-    // 执行插入
-    bool state = _userModel.insert(user);
-    if (state)
-    {
-        // 注册成功响应
-        json response;
-        response["msgid"] = REG_MSG_ACK;
-        response["errno"] = 0;
-        response["id"] = user.getId();
-        conn->send(response.dump(JSON_DUMP_INDENT));
-    }
-    else
-    {
-        // 注册失败响应
-        json response;
-        response["msgid"] = REG_MSG_ACK;
-        response["errno"] = 1;
-        conn->send(response.dump(JSON_DUMP_INDENT));
-    }
+        // 执行插入
+        bool state = _userModel.insert(user);
+        if (state)
+        {
+                // 注册成功响应
+                json response;
+                response["msgid"] = REG_MSG_ACK;
+                response["errno"] = 0;
+                response["id"] = user.getId();
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
+        else
+        {
+                // 注册失败响应
+                json response;
+                response["msgid"] = REG_MSG_ACK;
+                response["errno"] = 1;
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
 }
 
 void ChatService::oneChat(const TcpConnectionPtr& conn, json js, Timestamp)
 {
-    /**
-     * msgid, id, name, to, msg
-     */
+        /**
+         * msgid, id, name, to, msg
+         */
 
-    // 解析发送对象用户id
-    int toId = js["to"];
+        // 解析发送对象用户id
+        int toId = js["to"];
 
-    // 判断是否在线，如果在线获取连接
-    bool isOnline = false;
-    if (toId != -1)
-    {
-        lock_guard<mutex> lock(_connMutex);
-        auto it = _userConnMap.find(toId);
-        if (it != _userConnMap.end())
+        // 判断是否在线，如果在线获取连接
+        bool isOnline = false;
+        if (toId != -1)
         {
-            isOnline = true;
-            // 在线，直接转发消息
-            _userConnMap[toId]->send(js.dump(JSON_DUMP_INDENT));
+                lock_guard<mutex> lock(_connMutex);
+                auto it = _userConnMap.find(toId);
+                if (it != _userConnMap.end())
+                {
+                        isOnline = true;
+                        // 在线，直接转发消息
+                        _userConnMap[toId]->send(js.dump(JSON_DUMP_INDENT));
+                }
         }
-    }
 
-    if (isOnline)
-    {
-        // 在线
-    }
-    else
-    {
-        // toId用户离线，存储离线消息
-        _offlineMsgModel.insert(toId, js.dump());
-    }
+        if (isOnline)
+        {
+                // 在线
+        }
+        else
+        {
+                // toId用户离线，存储离线消息
+                _offlineMsgModel.insert(toId, js.dump());
+        }
 }
 
 void ChatService::addFriend(const TcpConnectionPtr& conn, json js, Timestamp)
 {
-    // 解析字段
-    int id = js["id"];
-    int friendId = js["friendid"];
+        // 解析字段
+        int id = js["id"];
+        int friendId = js["friendid"];
 
-    // 添加好友
-    bool res = _friendModel.insert(id, friendId);
+        // 添加好友
+        bool res = _friendModel.insert(id, friendId);
 
-    if (res)
-    {
-        // 添加成功
-        json response;
-        response["msgid"] = ADD_FRIEND_MSG_ACK;
-        response["errno"] = 0;
-        conn->send(response.dump(JSON_DUMP_INDENT));
-    }
-    else
-    {
-        // 添加失败
-        json response;
-        response["msgid"] = ADD_FRIEND_MSG_ACK;
-        response["errno"] = 1;
-        conn->send(response.dump(JSON_DUMP_INDENT));
-    }
+        if (res)
+        {
+                // 添加成功
+                json response;
+                response["msgid"] = ADD_FRIEND_MSG_ACK;
+                response["errno"] = 0;
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
+        else
+        {
+                // 添加失败
+                json response;
+                response["msgid"] = ADD_FRIEND_MSG_ACK;
+                response["errno"] = 1;
+                conn->send(response.dump(JSON_DUMP_INDENT));
+        }
 }
+
+void ChatService::createGroup(const TcpConnectionPtr& conn, json js, Timestamp)
+{
+        // TODO: 创建群组
+        }
+
