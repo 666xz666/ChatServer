@@ -107,7 +107,8 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
 
         // 验证登录
         User user = _userModel.getById(id);
-        if (user.getId() != -1 && user.getId() == id)
+        if (user.getId() != -1 && user.getId() == id &&
+            user.getPassword() == password)
         {
                 if (user.getState() == string(enum_name(ONLINE)))
                 {
@@ -115,7 +116,7 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
                         json response;
                         response["msgid"] = LOGIN_MSG_ACK;
                         response["errno"] = 2;
-                        response["errormsg"] = "账号已在线！";
+                        response["errmsg"] = "账号已在线！";
                         conn->send(response.dump(JSON_DUMP_INDENT));
                 }
                 else
@@ -173,7 +174,7 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
                 json response;
                 response["msgid"] = LOGIN_MSG_ACK;
                 response["errno"] = 1;
-                response["errormsg"] = "用户名或密码错误！";
+                response["errmsg"] = "用户名或密码错误！";
                 conn->send(response.dump(JSON_DUMP_INDENT));
         }
 }

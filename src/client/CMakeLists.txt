@@ -1,1 +1,5 @@
-add_executable(ChatClient ./main.cpp)
+aux_source_directory(./ SRC_LIST)
+
+add_executable(ChatClient
+    ${SRC_LIST}
+)
