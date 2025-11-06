@@ -26,6 +26,7 @@ ChatService* ChatService::instance()
 
 ChatService::ChatService()
 {
+        // 用户基本业务相关事件处理回调
         _msgHandlerMap.insert(
             {LOGIN_MSG, std::bind(&ChatService::login, this, _1, _2, _3)});
         _msgHandlerMap.insert(
@@ -35,6 +36,8 @@ ChatService::ChatService()
         _msgHandlerMap.insert(
             {ADD_FRIEND_MSG,
              std::bind(&ChatService::addFriend, this, _1, _2, _3)});
+
+        // 群组业务相关业务事件处理回调
         _msgHandlerMap.insert(
             {CREATE_GROUP_MSG,
              std::bind(&ChatService::createGroup, this, _1, _2, _3)});
@@ -46,6 +49,16 @@ ChatService::ChatService()
              std::bind(&ChatService::groupChat, this, _1, _2, _3)});
         _msgHandlerMap.insert(
             {LOGOUT_MSG, std::bind(&ChatService::logout, this, _1, _2, _3)});
+
+        // 连接Redis
+        if (_redis.connect())
+        {
+                // TODO: 设置上报信息的回调
+        }
+        else
+        {
+                LOG_INFO << "[ERROR]未获取Redis连接";
+        }
 }
 
 MsgHandler ChatService::getHandler(int msgid)

@@ -1,6 +1,7 @@
 aux_source_directory(. SRC_LIST) # aux和set参数位置不一样
 aux_source_directory(./db DB_LIST)
 aux_source_directory(./model MODEL_LIST)
+aux_source_directory(./redis REDIS_LIST)
 aux_source_directory(./service SERVICE_LIST)
 
 add_executable(ChatServer
@@ -8,8 +9,10 @@ add_executable(ChatServer
     ${DB_LIST}
     ${MODEL_LIST}
     ${SERVICE_LIST}
+    ${REDIS_LIST}
 )
 target_link_libraries(ChatServer
     muduo_net muduo_base pthread
     mysqlclient
+    hiredis
 )

@@ -11,6 +11,7 @@
 #include "muduo/net/TcpConnection.h"
 #include "offlinemsgmodel.hpp"
 #include "usermodel.hpp"
+#include "redis.hpp"
 
 using MsgHandler = std::function<void(const muduo::net::TcpConnectionPtr& conn,
                                       nlohmann::json js, muduo::Timestamp)>;
@@ -73,6 +74,9 @@ class ChatService
         FriendModel _friendModel;
         // 群组数据操作类对象
         GroupModel _groupModel;
+
+        // Redis发布-订阅操作封装类对象
+        Redis _redis;
 };
 
 #endif
