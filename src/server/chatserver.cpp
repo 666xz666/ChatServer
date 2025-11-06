@@ -3,6 +3,7 @@
 #include <functional>
 
 #include "chatservice.hpp"
+#include <muduo/base/Logging.h>
 #include "json.hpp"
 
 using namespace std;
@@ -49,7 +50,16 @@ void ChatServer::onMessage(const TcpConnectionPtr& conn, Buffer* buffer,
          * 为了解耦网络模块和业务模块
          * 设计handler采用回调函数根据js["msgid"]进行对应处理
          */
-        auto msgHandler =
-            ChatService::instance()->getHandler(js["msgid"].get<int>());
-        msgHandler(conn, js, time);
+        try
+        {
+                auto msgHandler =
+                    ChatService::instance()->getHandler(js["msgid"].get<int>());
+                msgHandler(conn, js, time);
+        }
+        catch (const std::exception& e)
+        {
+                LOG_ERROR << "JSON parse error or handler not found: "
+                          << e.what();
+                return;
+        }
 }

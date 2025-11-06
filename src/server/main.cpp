@@ -17,9 +17,20 @@ void resetHandler(int)
         exit(0);
 }
 
-int main()
+int main(int argc, char **argv)
 {
-        // FIX-ME: 设置日志级别为DEBUG便于调试
+        if (argc < 3)
+        {
+                cerr << "command invalid! example: ./ChatServer 127.0.0.1 6000"
+                     << endl;
+                exit(-1);
+        }
+
+        // 解析通过命令行参数传递的ip和port
+        char *ip = argv[1];
+        uint16_t port = atoi(argv[2]);
+
+        // 设置日志级别为DEBUG便于调试
         // muduo::Logger::setLogLevel(muduo::Logger::DEBUG);
 
         signal(SIGINT, resetHandler);
@@ -27,7 +38,7 @@ int main()
         signal(SIGABRT, resetHandler);
 
         EventLoop loop;
-        InetAddress addr("127.0.0.1", 6000);
+        InetAddress addr(ip, port);
         ChatServer server(&loop, addr, "ChatServer");
 
         server.start();

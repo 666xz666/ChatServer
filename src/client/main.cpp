@@ -22,8 +22,8 @@ atomic_bool g_isLoginSuccess{false};
 // 临时接口
 User &get_g_currentUser() { return g_currentUser; }
 void set_isMainMenuRunning(bool f) { isMainMenuRunning = f; }
-vector<Group>& get_g_currentUserGroupList() { return g_currentUserGroupList; }
-vector<User>& get_g_currentUserFriendList() { return g_currentUserFriendList; }
+vector<Group> &get_g_currentUserGroupList() { return g_currentUserGroupList; }
+vector<User> &get_g_currentUserFriendList() { return g_currentUserFriendList; }
 sem_t *get_rwsem() { return &rwsem; }
 void set_g_isLoginSuccess(bool f) { g_isLoginSuccess = f; }
 // END OF 临时接口
@@ -86,8 +86,10 @@ int main(int argc, char **argv)
                 cout << "3. quit" << endl;
                 cout << "========================" << endl;
                 cout << "choice:";
-                int choice = 0;
-                cin >> choice;
+                string s;
+                cin >> s;
+                int choice = s[0];
+                if (choice >= '0' && choice <= '9') choice = choice - '0';
                 cin.get();  // 读掉缓冲区残留的回车
 
                 switch (choice)
