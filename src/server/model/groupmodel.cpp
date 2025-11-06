@@ -7,33 +7,61 @@ using namespace magic_enum;
 
 bool GroupModel::createGroup(Group &group, int userId)
 {
-        // 构造sql
-        // 1. 创建群组sql
+        // sql1. 创建群组sql
         char sql1[1024] = {0};
-        sprintf(
-            sql1,
-            "INSERT INTO allgrouop(groupname, groupdesc) VALUES('%s', '%s')",
-            group.getGroupName().c_str(), group.getGroupDesc().c_str());
-        // 2. 创建群组用户sql
-        char sql2[1024] = {0};
-        string roleStr = string(enum_name(CREATOR));
-        sprintf(sql2,
-                "INSERT INTO groupuser(groupid, userid, grouprole) VALUES(%d, "
-                "%d, '%s')",
-                group.getId(), userId, roleStr.c_str());
-        // 3. 组装sql列表
-        vector<string> sqlVec;
-        sqlVec.push_back(string(sql1));
-        sqlVec.push_back(string(sql2));
+        sprintf(sql1,
+                "INSERT INTO allgroup(groupname, groupdesc) VALUES('%s', '%s')",
+                group.getGroupName().c_str(), group.getGroupDesc().c_str());
 
-        // 执行sql
+        bool flag = true;
         MySQL mysql;
+        MYSQL *conn = nullptr;
         if (mysql.connect())
         {
-                return mysql.update(sqlVec);
+                conn = mysql.getConnection();
+                if (mysql_autocommit(conn, 0) != 0)
+                {
+                        return false;
+                }
+
+                // 这里已经开启事务
+                if (mysql.update(sql1))
+                {
+                        int groupId = mysql_insert_id(conn);
+                        group.setId(groupId);
+
+                        // sql2. 创建群组用户关系
+                        char sql2[1024] = {0};
+                        string roleStr = string(enum_name(CREATOR));
+                        sprintf(sql2,
+                                "INSERT INTO groupuser(groupid, userid, "
+                                "grouprole) VALUES(%d, %d, '%s')",
+                                group.getId(), userId, roleStr.c_str());
+
+                        // 执行sql2
+                        flag = mysql.update(sql2);
+                }
+                else
+                {
+                        flag = false;
+                }
+        }
+        else
+        {
+                flag = false;
         }
 
-        return false;
+        // 提交或者回滚
+        if (flag)
+        {
+                mysql_commit(conn);
+        }
+        else
+        {
+                mysql_rollback(conn);
+        }
+
+        return flag;
 }
 
 bool GroupModel::joinGroup(int userId, int groupId, EnGroupRole role)
@@ -41,8 +69,10 @@ bool GroupModel::joinGroup(int userId, int groupId, EnGroupRole role)
         // 构造sql
         char sql[1024] = {0};
         string roleStr = string(enum_name(role));
-        sprintf(sql, "INSERT INTO groupuser VALUES(%d, %d, '%s')", groupId,
-                userId, roleStr.c_str());
+        sprintf(sql,
+                "INSERT INTO groupuser(groupid, userid, grouprole) VALUES(%d, "
+                "%d, '%s')",
+                groupId, userId, roleStr.c_str());
 
         // 执行sql
         MySQL mysql;
@@ -65,9 +95,8 @@ vector<Group> GroupModel::queryGroups(int userId)
         // 构造sql
         char sql[1024] = {0};
         sprintf(sql,
-                "SELECT a.id, a.groupname, a.groupdesc FROM allgroup a \
-                    INNER JOIN groupuser b ON a.id = b.groupid \
-                    WHERE b.userid = %d",
+                "SELECT a.id, a.groupname, a.groupdesc FROM allgroup a INNER "
+                "JOIN groupuser b ON a.id = b.groupid WHERE b.userid = %d",
                 userId);
 
         vector<Group> groupVec;
@@ -98,9 +127,9 @@ vector<Group> GroupModel::queryGroups(int userId)
                 // 构造sql
                 char sql[1024] = {0};
                 sprintf(sql,
-                        "SELECT a.id, a.name, a.state, b.grouprole FROM user a \
-                            INNER JOIN groupuser b ON a.id = b.userid \
-                            WHERE b.groupid = %d",
+                        "SELECT a.id, a.name, a.state, b.grouprole FROM user a "
+                        "INNER JOIN groupuser b ON a.id = b.userid WHERE "
+                        "b.groupid = %d",
                         group.getId());
 
                 // 执行sql

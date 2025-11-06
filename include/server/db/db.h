@@ -14,11 +14,27 @@ static std::string user = "root";
 static std::string password = "123456";
 static std::string dbname = "chat";
 
+/**
+// START TRANSACTION 第二个参数为 0：关闭自动提交；1：开启自动提交（默认）
+int ret = mysql_autocommit(conn, 0);
+
+// 若干次查询语句
+mysql_query(conn, sql) * n ...
+
+// 事务回滚
+mysql_rollback(conn)
+
+// 事务提交
+mysql_commit(conn)
+
+// 关闭连接
+mysql_close(conn)
+*/
 // 数据库操作类
 class MySQL
 {
        public:
-        // 初始化数据库连接
+        // 初始化数据库连接，默认不开启事务
         MySQL();
         // 释放数据库连接资源
         ~MySQL();
@@ -26,8 +42,6 @@ class MySQL
         bool connect();
         // 更新操作
         bool update(std::string sql);
-        // 批量更新事务，处理回滚, 适用于前后sql不相互依赖
-        bool update(std::vector<std::string> sqlVec);
         // 查询操作
         MYSQL_RES *query(std::string sql);
         // 获取连接
@@ -35,6 +49,7 @@ class MySQL
 
        private:
         MYSQL *_conn;
+        bool _autoCommit;
 };
 
 #endif

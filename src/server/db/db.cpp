@@ -45,52 +45,6 @@ bool MySQL::update(string sql)
         return true;
 }
 
-bool MySQL::update(vector<string> sqlVec)
-{
-        if (sqlVec.empty())
-        {
-                return true;
-        }
-
-        // 开启事务
-        if (mysql_query(_conn, "START TRANSACTION"))
-        {
-                LOG_INFO << "Failed to start transaction: "
-                         << mysql_error(_conn);
-                return false;
-        }
-
-        bool success = true;
-
-        // 执行所有SQL语句
-        for (const auto& sql : sqlVec)
-        {
-                if (mysql_query(_conn, sql.c_str()))
-                {
-                        LOG_INFO << __FILE__ << ":" << __LINE__ << ":"
-                                 << "[ERROR]批量更新失败! sql: " << sql
-                                 << " msg: " << mysql_error(_conn);
-                        success = false;
-                        break;
-                }
-                LOG_INFO << "execute batch update sql: " << sql;
-        }
-
-        // 根据执行结果提交或回滚事务
-        if (success)
-        {
-                mysql_query(_conn, "COMMIT");
-                LOG_INFO << "Transaction committed successfully";
-        }
-        else
-        {
-                mysql_query(_conn, "ROLLBACK");
-                LOG_INFO << "Transaction rolled back due to error";
-        }
-
-        return success;
-}
-
 MYSQL_RES* MySQL::query(string sql)
 {
         if (mysql_query(_conn, sql.c_str()))
@@ -104,3 +58,5 @@ MYSQL_RES* MySQL::query(string sql)
         LOG_INFO << "execute query sql: " << sql;
         return mysql_use_result(_conn);
 }
+
+

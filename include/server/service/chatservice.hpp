@@ -31,6 +31,9 @@ class ChatService
         // 处理登录业务
         void login(const muduo::net::TcpConnectionPtr& conn, nlohmann::json js,
                    muduo::Timestamp);
+        // 处理注销业务
+        void logout(const muduo::net::TcpConnectionPtr& conn, nlohmann::json js,
+                    muduo::Timestamp);
         // 处理注册业务
         void reg(const muduo::net::TcpConnectionPtr& conn, nlohmann::json js,
                  muduo::Timestamp);
@@ -50,6 +53,7 @@ class ChatService
         void groupChat(const muduo::net::TcpConnectionPtr& conn,
                        nlohmann::json js, muduo::Timestamp);
 
+        // BUG: 加群或加好友时考虑对方是否存在 INSERT IF NOT EXISTS..
        private:
         // 注册消息以及对应的Handler回调操作
         ChatService();

@@ -123,9 +123,9 @@ void doLoginResponse(json &responsejs)
                 showCurrentUserData();
 
                 // 显示当前用户的离线消息  个人聊天信息或者群组消息
-                if (responsejs.contains("offlinemsg"))
+                if (responsejs.contains("offlinemsgs"))
                 {
-                        vector<string> vec = responsejs["offlinemsg"];
+                        vector<string> vec = responsejs["offlinemsgs"];
                         for (string &str : vec)
                         {
                                 json js = json::parse(str);
@@ -166,6 +166,11 @@ void readTaskHandler(int clientfd)
                         close(clientfd);
                         exit(-1);
                 }
+
+                // DEBUG 
+                string str = string(buffer);
+                cout << "[DEBUG] response json: " << str << "[DEBUG END]"
+                     << endl;
 
                 // 接收ChatServer转发的数据，反序列化生成json数据对象
                 json js = json::parse(buffer);

@@ -39,11 +39,13 @@ ChatService::ChatService()
             {CREATE_GROUP_MSG,
              std::bind(&ChatService::createGroup, this, _1, _2, _3)});
         _msgHandlerMap.insert(
-            {GROUP_CHAT_MSG,
-             std::bind(&ChatService::groupChat, this, _1, _2, _3)});
+            {JOIN_GROUP_MSG,
+             std::bind(&ChatService::joinGroup, this, _1, _2, _3)});
         _msgHandlerMap.insert(
             {GROUP_CHAT_MSG,
              std::bind(&ChatService::groupChat, this, _1, _2, _3)});
+        _msgHandlerMap.insert(
+            {LOGOUT_MSG, std::bind(&ChatService::logout, this, _1, _2, _3)});
 }
 
 MsgHandler ChatService::getHandler(int msgid)
@@ -165,6 +167,31 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
                         }
                         response["friends"] = vecFriends;
 
+                        vector<Group> groupVec = _groupModel.queryGroups(id);
+                        vector<string> vecGroups;
+                        for (auto& group : groupVec)
+                        {
+                                json js;
+                                js["id"] = group.getId();
+                                js["groupname"] = group.getGroupName();
+                                js["groupdesc"] = group.getGroupDesc();
+                                vector<string> vecGroupUsers;
+                                for (auto& groupUser : group.getUsers())
+                                {
+                                        json js;
+                                        js["id"] = groupUser.getId();
+                                        js["name"] = groupUser.getName();
+                                        js["state"] = groupUser.getState();
+                                        js["role"] = groupUser.getRole();
+
+                                        vecGroupUsers.push_back(
+                                            js.dump(JSON_DUMP_INDENT));
+                                }
+                                js["users"] = vecGroupUsers;
+                                vecGroups.push_back(js.dump(JSON_DUMP_INDENT));
+                        }
+                        response["groups"] = vecGroups;
+
                         conn->send(response.dump(JSON_DUMP_INDENT));
                 }
         }
@@ -177,6 +204,26 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
                 response["errmsg"] = "用户名或密码错误！";
                 conn->send(response.dump(JSON_DUMP_INDENT));
         }
+}
+
+void ChatService::logout(const TcpConnectionPtr& conn, json js, Timestamp)
+{
+        // 解析字段
+        int id = js["id"];
+
+        // 离线
+        _userModel.updateStateById(string(enum_name(OFFLINE)), id);
+
+        {
+                lock_guard<mutex> lock(_connMutex);
+                _userConnMap.erase(id);
+        }
+
+        // 响应
+        json response;
+        response["msgid"] = LOGOUT_MSG_ACK;
+        response["errno"] = 0;
+        conn->send(response.dump(JSON_DUMP_INDENT));
 }
 
 void ChatService::reg(const TcpConnectionPtr& conn, json js, Timestamp)
@@ -218,7 +265,7 @@ void ChatService::oneChat(const TcpConnectionPtr& conn, json js, Timestamp)
          */
 
         // 解析发送对象用户id
-        int toId = js["to"];
+        int toId = js["toid"];
 
         // 判断是否在线，如果在线获取连接
         bool isOnline = false;

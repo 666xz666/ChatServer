@@ -1,9 +1,11 @@
 #include "commandhandler.hpp"
 
+#include <sys/socket.h>
+
 #include <iostream>
 #include <json.hpp>
+
 #include "public.hpp"
-#include <sys/socket.h>
 
 using namespace std;
 using namespace nlohmann;
@@ -20,7 +22,6 @@ string getCurrentTime()
                 (int)ptm->tm_min, (int)ptm->tm_sec);
         return std::string(date);
 }
-
 
 // "help" command handler
 void help(int, string)
@@ -41,6 +42,10 @@ void addfriend(int clientfd, string str)
         js["id"] = get_g_currentUser().getId();
         js["friendid"] = friendid;
         string buffer = js.dump();
+
+        // DEBUG
+        string _str = string(buffer);
+        cout << "[DEBUG] response json: " << _str << "[DEBUG END]" << endl;
 
         int len = send(clientfd, buffer.c_str(), strlen(buffer.c_str()) + 1, 0);
         if (-1 == len)

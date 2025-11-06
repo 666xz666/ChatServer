@@ -20,11 +20,11 @@
 #include "public.hpp"
 #include "user.hpp"
 
-// FIXME: 临时接口
+// TODO: 重构 临时接口
 User& get_g_currentUser();
 void set_isMainMenuRunning(bool);
-std::vector<User> get_g_currentUserFriendList();
-std::vector<Group> get_g_currentUserGroupList();
+std::vector<User>& get_g_currentUserFriendList();
+std::vector<Group>& get_g_currentUserGroupList();
 sem_t* get_rwsem();
 void set_g_isLoginSuccess(bool f);
 // END OF 临时接口

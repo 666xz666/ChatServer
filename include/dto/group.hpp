@@ -30,7 +30,7 @@ class Group
         {
                 this->groupDescription = groupDescription;
         }
-        std::vector<GroupUser> getUsers() { return users; }
+        std::vector<GroupUser>& getUsers() { return users; }
 
        private:
         int id;
