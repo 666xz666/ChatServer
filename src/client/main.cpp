@@ -1,35 +1,48 @@
 #include "commandhandler.hpp"
 #include "readtaskhandler.hpp"
+#include "usersessionmanager.hpp"
+
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <thread>
 
 using namespace std;
 using json = nlohmann::json;
 
-// 记录当前系统登录的用户信息
-User g_currentUser;
-// 记录当前登录用户的好友列表信息
-vector<User> g_currentUserFriendList;
-// 记录当前登录用户的群组列表信息
-vector<Group> g_currentUserGroupList;
-
-// 控制主菜单页面程序
-bool isMainMenuRunning = false;
-
-// 用于读写线程之间的通信
-sem_t rwsem;
-// 记录登录状态 atomic_bool保证其修改操作的原子性
-atomic_bool g_isLoginSuccess{false};
-
-// 临时接口
-User &get_g_currentUser() { return g_currentUser; }
-void set_isMainMenuRunning(bool f) { isMainMenuRunning = f; }
-vector<Group> &get_g_currentUserGroupList() { return g_currentUserGroupList; }
-vector<User> &get_g_currentUserFriendList() { return g_currentUserFriendList; }
-sem_t *get_rwsem() { return &rwsem; }
-void set_g_isLoginSuccess(bool f) { g_isLoginSuccess = f; }
-// END OF 临时接口
-
 // 主聊天页面程序
-void mainMenu(int);
+void mainMenu(int clientfd, UserSessionManager *userSessionManager)
+{
+        help();
+
+        char buffer[4096] = {0};
+        while (userSessionManager->getIsMainMenuRunning())
+        {
+                cin.getline(buffer, 4096);
+                string commandbuf(buffer);
+                string command;  // 存储命令
+                int idx = commandbuf.find(":");
+                if (-1 == idx)
+                {
+                        command = commandbuf;
+                }
+                else
+                {
+                        command = commandbuf.substr(0, idx);
+                }
+                auto it = commandHandlerMap.find(command);
+                if (it == commandHandlerMap.end())
+                {
+                        cerr << "invalid input command!" << endl;
+                        continue;
+                }
+
+                // 调用相应命令的事件处理回调，mainMenu对修改封闭，添加新功能不需要修改该函数
+                it->second(
+                    userSessionManager, clientfd,
+                    commandbuf.substr(
+                        idx + 1, commandbuf.size() - idx));  // 调用命令处理方法
+        }
+}
 
 // 聊天客户端程序实现，main线程用作发送线程，子线程用作接收线程
 int main(int argc, char **argv)
@@ -69,16 +82,19 @@ int main(int argc, char **argv)
                 exit(-1);
         }
 
-        // 初始化读写线程通信用的信号量
-        sem_init(&rwsem, 0, 0);
+        auto userSessionManager = UserSessionManager::getInstance();
 
         // 连接服务器成功，启动接收子线程
-        std::thread readTask(readTaskHandler, clientfd);  // pthread_create
+        std::thread readTask(readTaskHandler, clientfd, userSessionManager);  // pthread_create
         readTask.detach();                                // pthread_detach
 
         // main线程用于接收用户输入，负责发送数据
         for (;;)
         {
+                // 重新登录或注册
+                // 重置会话中的信息
+                userSessionManager->resetSession();
+
                 // 显示首页面菜单 登录、注册、退出
                 cout << "========================" << endl;
                 cout << "1. login" << endl;
@@ -110,8 +126,6 @@ int main(int argc, char **argv)
                                 js["password"] = pwd;
                                 string request = js.dump();
 
-                                g_isLoginSuccess = false;
-
                                 int len = send(clientfd, request.c_str(),
                                                strlen(request.c_str()) + 1, 0);
                                 if (len == -1)
@@ -121,13 +135,15 @@ int main(int argc, char **argv)
                                 }
 
                                 sem_wait(
-                                    &rwsem);  // 等待信号量，由子线程处理完登录的响应消息后，通知这里
+                                    userSessionManager
+                                        ->getRwsem());  // 等待信号量，由子线程处理完登录的响应消息后，通知这里
 
-                                if (g_isLoginSuccess)
+                                if (userSessionManager->getIsLoginSuccess())
                                 {
                                         // 进入聊天主菜单页面
-                                        isMainMenuRunning = true;
-                                        mainMenu(clientfd);
+                                        userSessionManager
+                                            ->setIsMainMenuRunning(true);
+                                        mainMenu(clientfd, userSessionManager);
                                 }
                         }
                         break;
@@ -155,12 +171,12 @@ int main(int argc, char **argv)
                                 }
 
                                 sem_wait(
-                                    &rwsem);  // 等待信号量，子线程处理完注册消息会通知
+                                    userSessionManager
+                                        ->getRwsem());  // 等待信号量，子线程处理完注册消息会通知
                         }
                         break;
                         case 3:  // quit业务
                                 close(clientfd);
-                                sem_destroy(&rwsem);
                                 exit(0);
                         default:
                                 cerr << "invalid input!" << endl;
@@ -169,39 +185,4 @@ int main(int argc, char **argv)
         }
 
         return 0;
-}
-
-// 主聊天页面程序
-void mainMenu(int clientfd)
-{
-        help();
-
-        char buffer[4096] = {0};
-        while (isMainMenuRunning)
-        {
-                cin.getline(buffer, 4096);
-                string commandbuf(buffer);
-                string command;  // 存储命令
-                int idx = commandbuf.find(":");
-                if (-1 == idx)
-                {
-                        command = commandbuf;
-                }
-                else
-                {
-                        command = commandbuf.substr(0, idx);
-                }
-                auto it = commandHandlerMap.find(command);
-                if (it == commandHandlerMap.end())
-                {
-                        cerr << "invalid input command!" << endl;
-                        continue;
-                }
-
-                // 调用相应命令的事件处理回调，mainMenu对修改封闭，添加新功能不需要修改该函数
-                it->second(
-                    clientfd,
-                    commandbuf.substr(
-                        idx + 1, commandbuf.size() - idx));  // 调用命令处理方法
-        }
 }

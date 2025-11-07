@@ -1,4 +1,9 @@
-#include "client.hpp"
+#ifndef COMMANDHANDLER_H
+#define COMMANDHANDLER_H
+
+#include <functional>
+
+#include "usersessionmanager.hpp"
 
 // 获取系统时间（聊天信息需要添加时间信息）
 std::string getCurrentTime();
@@ -14,24 +19,27 @@ const std::unordered_map<std::string, std::string> commandMap = {
     {"loginout", "注销，格式loginout"}};
 
 // "help" command handler
-void help(int fd = 0, std::string str = "");
+void help(UserSessionManager* userSessionManager = nullptr, int fd = 0,
+          std::string str = "");
 // "chat" command handler
-void chat(int, std::string);
+void chat(UserSessionManager* userSessionManager, int, std::string);
 // "addfriend" command handler
-void addfriend(int, std::string);
+void addfriend(UserSessionManager* userSessionManager, int, std::string);
 // "creategroup" command handler
-void creategroup(int, std::string);
+void creategroup(UserSessionManager* userSessionManager, int, std::string);
 // "addgroup" command handler
-void addgroup(int, std::string);
+void addgroup(UserSessionManager* userSessionManager, int, std::string);
 // "groupchat" command handler
-void groupchat(int, std::string);
+void groupchat(UserSessionManager* userSessionManager, int, std::string);
 // "loginout" command handler
-void loginout(int, std::string);
+void loginout(UserSessionManager* userSessionManager, int, std::string);
 
 // 注册系统支持的客户端命令处理
-const std::unordered_map<std::string, std::function<void(int, std::string)>>
+const std::unordered_map<
+    std::string, std::function<void(UserSessionManager*, int, std::string)>>
     commandHandlerMap = {{"help", help},           {"chat", chat},
                          {"addfriend", addfriend}, {"creategroup", creategroup},
                          {"addgroup", addgroup},   {"groupchat", groupchat},
                          {"loginout", loginout}};
 
+#endif

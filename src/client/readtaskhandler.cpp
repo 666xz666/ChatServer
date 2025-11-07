@@ -1,45 +1,57 @@
 #include "readtaskhandler.hpp"
 
-#include "client.hpp"
+#include <sys/socket.h>
+#include <unistd.h>
 
 using namespace nlohmann;
 using namespace std;
 
 // 显示当前登录成功用户的基本信息
-void showCurrentUserData()
+void showCurrentUserData(UserSessionManager *userSessionManager)
 {
         cout << "======================login user======================"
              << endl;
-        cout << "current login user => id:" << get_g_currentUser().getId()
-             << " name:" << get_g_currentUser().getName() << endl;
+        userSessionManager->accessCurrentUser([&](User &user) {
+                cout << "current login user => id:" << user.getId()
+                     << " name:" << user.getName() << endl;
+        });
         cout << "----------------------friend list---------------------"
              << endl;
-        if (!get_g_currentUserFriendList().empty())
-        {
-                for (User &user : get_g_currentUserFriendList())
-                {
-                        cout << user.getId() << " " << user.getName() << " "
-                             << user.getState() << endl;
-                }
-        }
+
+        userSessionManager->accessCurrentUserFriendList(
+            [&](vector<User> &friendList) {
+                    if (!friendList.empty())
+                    {
+                            for (User &user : friendList)
+                            {
+                                    cout << user.getId() << " "
+                                         << user.getName() << " "
+                                         << user.getState() << endl;
+                            }
+                    }
+            });
         cout << "----------------------group list----------------------"
              << endl;
-        if (!get_g_currentUserGroupList().empty())
-        {
-                for (Group &group : get_g_currentUserGroupList())
-                {
-                        cout << "群：" << group.getId() << " "
-                             << group.getGroupName() << " "
-                             << group.getGroupDesc() << endl;
-                        cout << "用户列表： " << endl;
-                        for (GroupUser &user : group.getUsers())
-                        {
-                                cout << user.getId() << " " << user.getName()
-                                     << " " << user.getState() << " "
-                                     << user.getRole() << endl;
-                        }
-                }
-        }
+        userSessionManager->accessCurrentUserGroupList(
+            [&](vector<Group> &groupList) {
+                    if (!groupList.empty())
+                    {
+                            for (Group &group : groupList)
+                            {
+                                    cout << "群：" << group.getId() << " "
+                                         << group.getGroupName() << " "
+                                         << group.getGroupDesc() << endl;
+                                    cout << "用户列表： " << endl;
+                                    for (GroupUser &user : group.getUsers())
+                                    {
+                                            cout << user.getId() << " "
+                                                 << user.getName() << " "
+                                                 << user.getState() << " "
+                                                 << user.getRole() << endl;
+                                    }
+                            }
+                    }
+            });
         cout << "======================================================"
              << endl;
 }
@@ -59,70 +71,83 @@ void doRegResponse(json &responsejs)
 }
 
 // 处理登录的响应逻辑
-void doLoginResponse(json &responsejs)
+void doLoginResponse(json &responsejs, UserSessionManager *userSessionManager)
 {
         if (0 != responsejs["errno"].get<int>())  // 登录失败
         {
                 cerr << responsejs["errmsg"] << endl;
-                set_g_isLoginSuccess(false);
         }
         else  // 登录成功
         {
                 // 记录当前用户的id和name
-                get_g_currentUser().setId(responsejs["id"].get<int>());
-                get_g_currentUser().setName(responsejs["name"]);
+                userSessionManager->accessCurrentUser([&](User &user) {
+                        user.setId(responsejs["id"].get<int>());
+                        user.setName(responsejs["name"]);
+                });
 
                 // 记录当前用户的好友列表信息
-                if (responsejs.contains("friends"))
-                {
-                        // 初始化
-                        get_g_currentUserFriendList().clear();
+                userSessionManager->accessCurrentUserFriendList(
+                    [&](vector<User> &friendList) {
+                            if (responsejs.contains("friends"))
+                            {
+                                    // 初始化
+                                    friendList.clear();
 
-                        vector<string> vec = responsejs["friends"];
-                        for (string &str : vec)
-                        {
-                                json js = json::parse(str);
-                                User user;
-                                user.setId(js["id"].get<int>());
-                                user.setName(js["name"]);
-                                user.setState(js["state"]);
-                                get_g_currentUserFriendList().push_back(user);
-                        }
-                }
+                                    vector<string> vec = responsejs["friends"];
+                                    for (string &str : vec)
+                                    {
+                                            json js = json::parse(str);
+                                            User user;
+                                            user.setId(js["id"].get<int>());
+                                            user.setName(js["name"]);
+                                            user.setState(js["state"]);
+                                            friendList.push_back(user);
+                                    }
+                            }
+                    });
 
                 // 记录当前用户的群组列表信息
-                if (responsejs.contains("groups"))
-                {
-                        // 初始化
-                        get_g_currentUserGroupList().clear();
+                userSessionManager->accessCurrentUserGroupList(
+                    [&](vector<Group> &groupList) {
+                            if (responsejs.contains("groups"))
+                            {
+                                    // 初始化
+                                    groupList.clear();
 
-                        vector<string> vec1 = responsejs["groups"];
-                        for (string &groupstr : vec1)
-                        {
-                                json grpjs = json::parse(groupstr);
-                                Group group;
-                                group.setId(grpjs["id"].get<int>());
-                                group.setGroupName(grpjs["groupname"]);
-                                group.setGroupDesc(grpjs["groupdesc"]);
+                                    vector<string> vec1 = responsejs["groups"];
+                                    for (string &groupstr : vec1)
+                                    {
+                                            json grpjs = json::parse(groupstr);
+                                            Group group;
+                                            group.setId(grpjs["id"].get<int>());
+                                            group.setGroupName(
+                                                grpjs["groupname"]);
+                                            group.setGroupDesc(
+                                                grpjs["groupdesc"]);
 
-                                vector<string> vec2 = grpjs["users"];
-                                for (string &userstr : vec2)
-                                {
-                                        GroupUser user;
-                                        json js = json::parse(userstr);
-                                        user.setId(js["id"].get<int>());
-                                        user.setName(js["name"]);
-                                        user.setState(js["state"]);
-                                        user.setRole(js["role"]);
-                                        group.getUsers().push_back(user);
-                                }
+                                            vector<string> vec2 =
+                                                grpjs["users"];
+                                            for (string &userstr : vec2)
+                                            {
+                                                    GroupUser user;
+                                                    json js =
+                                                        json::parse(userstr);
+                                                    user.setId(
+                                                        js["id"].get<int>());
+                                                    user.setName(js["name"]);
+                                                    user.setState(js["state"]);
+                                                    user.setRole(js["role"]);
+                                                    group.getUsers().push_back(
+                                                        user);
+                                            }
 
-                                get_g_currentUserGroupList().push_back(group);
-                        }
-                }
+                                            groupList.push_back(group);
+                                    }
+                            }
+                    });
 
                 // 显示登录用户的基本信息
-                showCurrentUserData();
+                showCurrentUserData(userSessionManager);
 
                 // 显示当前用户的离线消息  个人聊天信息或者群组消息
                 if (responsejs.contains("offlinemsgs"))
@@ -152,12 +177,12 @@ void doLoginResponse(json &responsejs)
                         }
                 }
 
-                set_g_isLoginSuccess(true);
+                userSessionManager->setIsLoginSuccess(true);
         }
 }
 
 // 子线程 - 接收线程
-void readTaskHandler(int clientfd)
+void readTaskHandler(int clientfd, UserSessionManager *userSessionManager)
 {
         for (;;)
         {
@@ -196,15 +221,20 @@ void readTaskHandler(int clientfd)
 
                 if (LOGIN_MSG_ACK == msgtype)
                 {
-                        doLoginResponse(js);  // 处理登录响应的业务逻辑
-                        sem_post(get_rwsem());  // 通知主线程，登录结果处理完成
+                        doLoginResponse(
+                            js, userSessionManager);  // 处理登录响应的业务逻辑
+                        sem_post(
+                            userSessionManager
+                                ->getRwsem());  // 通知主线程，登录结果处理完成
                         continue;
                 }
 
                 if (REG_MSG_ACK == msgtype)
                 {
                         doRegResponse(js);
-                        sem_post(get_rwsem());  // 通知主线程，注册结果处理完成
+                        sem_post(
+                            userSessionManager
+                                ->getRwsem());  // 通知主线程，注册结果处理完成
                         continue;
                 }
         }

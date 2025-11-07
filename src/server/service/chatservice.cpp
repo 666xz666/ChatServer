@@ -115,6 +115,10 @@ void ChatService::reset()
  * // TODO: listed below
  * 1. errno枚举细化
  * 2. 考虑配置中心动态加载配置
+ * 3. 考虑使用数据库连接池
+ * 4. 基于Qt实现客户端
+ * 5. 扩展消息类型
+ * 6. 考虑兼容protobuf做序列化
  */
 
 void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)

@@ -1,10 +1,10 @@
-#include "json.hpp"
+#ifndef READTASKHANDLER_H
+#define READTASKHANDLER_H
 
-// 显示当前登录成功用户的基本信息
-void showCurrentUserData();
-// 处理注册的响应逻辑
-void doRegResponse(nlohmann::json &responsejs);
-// 处理登录的响应逻辑
-void doLoginResponse(nlohmann::json &responsejs);
-// 子线程 - 接收线程
-void readTaskHandler(int clientfd);
+#include "json.hpp"
+#include "usersessionmanager.hpp"
+
+// 工作于子线程，负责socket读取任务
+void readTaskHandler(int clientfd, UserSessionManager *userSessionManager);
+
+#endif
