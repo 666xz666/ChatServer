@@ -28,8 +28,10 @@ void showCurrentUserData()
         {
                 for (Group &group : get_g_currentUserGroupList())
                 {
-                        cout << group.getId() << " " << group.getGroupName()
-                             << " " << group.getGroupDesc() << endl;
+                        cout << "群：" << group.getId() << " "
+                             << group.getGroupName() << " "
+                             << group.getGroupDesc() << endl;
+                        cout << "用户列表： " << endl;
                         for (GroupUser &user : group.getUsers())
                         {
                                 cout << user.getId() << " " << user.getName()
@@ -159,15 +161,15 @@ void readTaskHandler(int clientfd)
 {
         for (;;)
         {
-                char buffer[1024] = {0};
-                int len = recv(clientfd, buffer, 1024, 0);  // 阻塞了
+                char buffer[4096] = {0};
+                int len = recv(clientfd, buffer, 4096, 0);  // 阻塞了
                 if (-1 == len || 0 == len)
                 {
                         close(clientfd);
                         exit(-1);
                 }
 
-                // DEBUG 
+                // DEBUG
                 string str = string(buffer);
                 cout << "[DEBUG] response json: " << str << "[DEBUG END]"
                      << endl;

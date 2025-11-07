@@ -53,7 +53,9 @@ ChatService::ChatService()
         // 连接Redis
         if (_redis.connect())
         {
-                // TODO: 设置上报信息的回调
+                // 设置上报信息的回调
+                _redis.init_notify_handler(std::bind(
+                    &ChatService::handleRedisSubscribeMessage, this, _1, _2));
         }
         else
         {
@@ -93,9 +95,12 @@ void ChatService::clientCloseException(const TcpConnectionPtr& conn)
                 }
         }
 
-        // 更新用户的状态信息
         if (id != -1)
         {
+                // 在redis中取消订阅
+                _redis.unsubscribe(id);
+
+                // 更新数据表中的在线状态
                 _userModel.updateStateById(string(enum_name(OFFLINE)), id);
         }
 }
@@ -109,7 +114,7 @@ void ChatService::reset()
 /**
  * // TODO: listed below
  * 1. errno枚举细化
- * 2. 群聊相关服务的单元测试
+ * 2. 考虑配置中心动态加载配置
  */
 
 void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
@@ -149,6 +154,9 @@ void ChatService::login(const TcpConnectionPtr& conn, json js, Timestamp)
                         json contextJs;
                         contextJs["id"] = id;
                         conn->setContext(contextJs);
+
+                        // 向redis订阅channel(id)
+                        _redis.subscribe(id);
 
                         // 更新用户状态信息
                         _userModel.updateStateById(string(enum_name(ONLINE)),
@@ -232,6 +240,9 @@ void ChatService::logout(const TcpConnectionPtr& conn, json js, Timestamp)
                 _userConnMap.erase(id);
         }
 
+        // 在redis中取消订阅
+        _redis.unsubscribe(id);
+
         // 响应
         json response;
         response["msgid"] = LOGOUT_MSG_ACK;
@@ -299,9 +310,17 @@ void ChatService::oneChat(const TcpConnectionPtr& conn, json js, Timestamp)
                 }
         }
 
+        // 在表中查看是不是登录到别的服务器上了
+        User toUser = _userModel.getById(toId);
+        isOnline = toUser.getState() == string(enum_name(ONLINE));
         if (isOnline)
         {
-                // 在线
+                // 在线，但是不在这台服务器中登录
+                _redis.publish(toId, js.dump());
+                json response;
+                response["msgid"] = ONE_CHAT_MSG_ACK;
+                response["errno"] = 0;
+                conn->send(response.dump(JSON_DUMP_INDENT));
         }
         else
         {
@@ -418,8 +437,34 @@ void ChatService::groupChat(const TcpConnectionPtr& conn, json js, Timestamp)
                 }
                 else
                 {
-                        // 离线，存储离线消息
-                        _offlineMsgModel.insert(id, js.dump());
+                        User user = _userModel.getById(id);
+                        if (user.getState() == string(enum_name(ONLINE)))
+                        {
+                                // 在别的服务器登录
+                                _redis.publish(id, js.dump());
+                        }
+                        else
+                        {
+                                // 离线，存储离线消息
+                                _offlineMsgModel.insert(id, js.dump());
+                        }
                 }
+        }
+}
+
+// 从redis消息队列中获取订阅的消息
+void ChatService::handleRedisSubscribeMessage(int userId, string msg)
+{
+        lock_guard<mutex> lock(_connMutex);
+        auto it = _userConnMap.find(userId);
+        if (it != _userConnMap.end())
+        {
+                it->second->send(msg);
+        }
+        else
+        {
+                // 可能在消息被发布到被订阅过程中用户下线
+                // 存储离线信息
+                _offlineMsgModel.insert(userId, msg);
         }
 }

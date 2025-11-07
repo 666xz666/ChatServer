@@ -176,10 +176,10 @@ void mainMenu(int clientfd)
 {
         help();
 
-        char buffer[1024] = {0};
+        char buffer[4096] = {0};
         while (isMainMenuRunning)
         {
-                cin.getline(buffer, 1024);
+                cin.getline(buffer, 4096);
                 string commandbuf(buffer);
                 string command;  // 存储命令
                 int idx = commandbuf.find(":");

@@ -10,8 +10,8 @@
 #include "json.hpp"
 #include "muduo/net/TcpConnection.h"
 #include "offlinemsgmodel.hpp"
-#include "usermodel.hpp"
 #include "redis.hpp"
+#include "usermodel.hpp"
 
 using MsgHandler = std::function<void(const muduo::net::TcpConnectionPtr& conn,
                                       nlohmann::json js, muduo::Timestamp)>;
@@ -28,6 +28,9 @@ class ChatService
         void clientCloseException(const muduo::net::TcpConnectionPtr& conn);
         // 服务器异常，业务重置方法
         void reset();
+
+        // 从redis消息队列中获取订阅的消息
+        void handleRedisSubscribeMessage(int userId, std::string msg);
 
         // 处理登录业务
         void login(const muduo::net::TcpConnectionPtr& conn, nlohmann::json js,
@@ -54,7 +57,6 @@ class ChatService
         void groupChat(const muduo::net::TcpConnectionPtr& conn,
                        nlohmann::json js, muduo::Timestamp);
 
-        // BUG: 加群或加好友时考虑对方是否存在 INSERT IF NOT EXISTS..
        private:
         // 注册消息以及对应的Handler回调操作
         ChatService();

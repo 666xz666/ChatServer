@@ -1,9 +1,10 @@
 #include "chatserver.hpp"
 
+#include <muduo/base/Logging.h>
+
 #include <functional>
 
 #include "chatservice.hpp"
-#include <muduo/base/Logging.h>
 #include "json.hpp"
 
 using namespace std;
@@ -58,8 +59,7 @@ void ChatServer::onMessage(const TcpConnectionPtr& conn, Buffer* buffer,
         }
         catch (const std::exception& e)
         {
-                LOG_ERROR << "JSON parse error or handler not found: "
-                          << e.what();
+                LOG_ERROR << "[ERROR]JSON parse error msg: " << e.what();
                 return;
         }
 }

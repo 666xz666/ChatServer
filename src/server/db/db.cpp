@@ -16,8 +16,9 @@ bool MySQL::connect()
                                       nullptr, 0);
         if (p != nullptr)
         {
-                // C/C++代码默认的编码字符是ASCII，如果不设置，从MySQL上拉下来的中文显示乱码
-                mysql_query(_conn, "set names gbk");
+                // 设置连接编码，确保客户端、连接、结果集的编码统一为 utf8mb4
+                // 注意，就算数据库编码提前设置为utf8mb4也要设置连接编码，否则会出问题
+                mysql_query(_conn, "SET NAMES utf8mb4");
                 // LOG_INFO << "connect mysql success!";
         }
         else

@@ -9,9 +9,13 @@ bool GroupModel::createGroup(Group &group, int userId)
 {
         // sql1. 创建群组sql
         char sql1[1024] = {0};
-        sprintf(sql1,
-                "INSERT INTO allgroup(groupname, groupdesc) VALUES('%s', '%s')",
-                group.getGroupName().c_str(), group.getGroupDesc().c_str());
+        const char *format1 = R"(
+                INSERT INTO allgroup(groupname, groupdesc)
+                SELECT '%s', '%s'
+                WHERE EXISTS (SELECT 1 FROM user WHERE id = %d) 
+        )";
+        sprintf(sql1, format1, group.getGroupName().c_str(),
+                group.getGroupDesc().c_str(), userId);
 
         bool flag = true;
         MySQL mysql;
@@ -33,10 +37,11 @@ bool GroupModel::createGroup(Group &group, int userId)
                         // sql2. 创建群组用户关系
                         char sql2[1024] = {0};
                         string roleStr = string(enum_name(CREATOR));
-                        sprintf(sql2,
-                                "INSERT INTO groupuser(groupid, userid, "
-                                "grouprole) VALUES(%d, %d, '%s')",
-                                group.getId(), userId, roleStr.c_str());
+                        const char *format2 = R"(
+                                INSERT INTO groupuser(groupid, userid, grouprole) VALUES(%d, %d, '%s')
+                        )";
+                        sprintf(sql2, format2, group.getId(), userId,
+                                roleStr.c_str());
 
                         // 执行sql2
                         flag = mysql.update(sql2);
@@ -69,10 +74,13 @@ bool GroupModel::joinGroup(int userId, int groupId, EnGroupRole role)
         // 构造sql
         char sql[1024] = {0};
         string roleStr = string(enum_name(role));
-        sprintf(sql,
-                "INSERT INTO groupuser(groupid, userid, grouprole) VALUES(%d, "
-                "%d, '%s')",
-                groupId, userId, roleStr.c_str());
+        const char *format = R"(
+                INSERT INTO groupuser(groupid, userid, grouprole)
+                SELECT %d, %d, '%s'
+                WHERE EXISTS (SELECT 1 FROM user WHERE id = %d)
+                AND EXISTS (SELECT 1 FROM allgroup WHERE id = %d)
+        )";
+        sprintf(sql, format, groupId, userId, roleStr.c_str(), userId, groupId);
 
         // 执行sql
         MySQL mysql;
@@ -94,10 +102,13 @@ vector<Group> GroupModel::queryGroups(int userId)
         // 1. 根据userId查询出该用户所在所有的群组信息
         // 构造sql
         char sql[1024] = {0};
-        sprintf(sql,
-                "SELECT a.id, a.groupname, a.groupdesc FROM allgroup a INNER "
-                "JOIN groupuser b ON a.id = b.groupid WHERE b.userid = %d",
-                userId);
+        const char *format = R"(
+                SELECT a.id, a.groupname, a.groupdesc 
+                FROM allgroup a INNER JOIN groupuser b 
+                ON a.id = b.groupid 
+                WHERE b.userid = %d
+        )";
+        sprintf(sql, format, userId);
 
         vector<Group> groupVec;
         // 执行sql
@@ -126,11 +137,13 @@ vector<Group> GroupModel::queryGroups(int userId)
         {
                 // 构造sql
                 char sql[1024] = {0};
-                sprintf(sql,
-                        "SELECT a.id, a.name, a.state, b.grouprole FROM user a "
-                        "INNER JOIN groupuser b ON a.id = b.userid WHERE "
-                        "b.groupid = %d",
-                        group.getId());
+                const char *format = R"(
+                        SELECT a.id, a.name, a.state, b.grouprole 
+                        FROM user a INNER JOIN groupuser b 
+                        ON a.id = b.userid 
+                        WHERE b.groupid = %d
+                )";
+                sprintf(sql, format, group.getId());
 
                 // 执行sql
                 MYSQL_RES *res = mysql.query(sql);
@@ -158,10 +171,13 @@ vector<int> GroupModel::queryGroupUsers(int userId, int groupId)
 {
         // 构造sql
         char sql[1024] = {0};
-        sprintf(
-            sql,
-            "SELECT userid FROM groupuser WHERE groupid = %d AND userid != %d",
-            groupId, userId);
+        const char *format = R"(
+                SELECT userid 
+                FROM groupuser 
+                WHERE groupid = %d 
+                AND userid != %d
+        )";
+        sprintf(sql, format, groupId, userId);
 
         vector<int> idVec;
         // 执行sql

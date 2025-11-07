@@ -8,8 +8,12 @@ bool OfflineMsgModel::insert(int userId, string msg)
 {
         // 构造sql
         char sql[1024] = {0};
-        sprintf(sql, "INSERT INTO offlinemessage VALUES(%d, '%s')", userId,
-                msg.c_str());  // FIXME: sql语句中的中文字符引发报错
+        const char* format = R"(
+                INSERT INTO offlinemessage(userid, message)
+                SELECT %d, '%s'
+                WHERE EXISTS (SELECT 1 FROM user WHERE id = %d)
+        )";
+        sprintf(sql, format, userId, msg.c_str(), userId);
 
         // 执行sql
         MySQL mysql;
@@ -25,7 +29,11 @@ void OfflineMsgModel::remove(int userId)
 {
         // 构造sql
         char sql[1024] = {0};
-        sprintf(sql, "DELETE FROM offlinemessage WHERE userid = %d", userId);
+        const char* format = R"(
+                DELETE FROM offlinemessage 
+                WHERE userid = %d
+        )";
+        sprintf(sql, format, userId);
 
         // 执行sql
         MySQL mysql;
@@ -33,8 +41,6 @@ void OfflineMsgModel::remove(int userId)
         {
                 mysql.update(sql);
         }
-
-        // TODO: 处理离线消息删除sql失败的情况
 }
 
 vector<string> OfflineMsgModel::query(int userId)
@@ -44,8 +50,12 @@ vector<string> OfflineMsgModel::query(int userId)
 
         // 构造sql
         char sql[1024] = {0};
-        sprintf(sql, "SELECT message FROM offlinemessage WHERE userid = %d",
-                userId);
+        const char* format = R"(
+                SELECT message 
+                FROM offlinemessage 
+                WHERE userid = %d
+        )";
+        sprintf(sql, format, userId);
 
         // 执行sql
         MySQL mysql;

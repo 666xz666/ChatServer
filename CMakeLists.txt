@@ -28,11 +28,20 @@ include_directories(${PROJECT_SOURCE_DIR}/include/client)
 include_directories(${PROJECT_SOURCE_DIR}/thirdparty)
 
 # 配置lib库搜索路径
-#
+## 
 
 # 指定搜索的子目录
-# add_subdirectory(test/test_muduo)
-#
-add_subdirectory(src)
+## 测试
+if(EXISTS ${PROJECT_SOURCE_DIR}/test)
+    # if(EXISTS ${PROJECT_SOURCE_DIR}/test/test_muduo) 
+    #     add_subdirectory(test/test_muduo)
+    # endif()
+    if(EXISTS ${PROJECT_SOURCE_DIR}/test/test_sql) 
+        add_subdirectory(test/test_sql)
+    endif()
+endif()
+
+## 源文件
+add_subdirectory(${PROJECT_SOURCE_DIR}/src)
 
 
